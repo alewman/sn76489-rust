@@ -154,11 +154,14 @@ fn test_state_is_plain_attributes_and_copies_out_and_back() {
 fn test_a_variant_is_a_frozen_value_of_plain_fields() {
     // api.md: "a variant is a value, not a subclass". Rust: a `Copy` struct; changing a
     // copy leaves the part's constant as it was (Python: FrozenInstanceError), and every
-    // field is a number, a flag or an array of numbers by its type.
+    // field is a number, a flag or an array of numbers by its type. Like Python's, the
+    // check pins no field's value: Python's assignment of 15 raises whatever the field
+    // holds.
+    let before = SEGA_VDP_PSG;
     let mut copy = SEGA_VDP_PSG;
     copy.lfsr_bits = 15;
-    assert_eq!(SEGA_VDP_PSG.lfsr_bits, 16);
-    assert_ne!(copy, SEGA_VDP_PSG);
+    assert_eq!(SEGA_VDP_PSG, before);
+    assert_eq!(copy.lfsr_bits, 15);
     // Python: type(SN76489(GAME_GEAR_PSG)) is type(SN76489(SN76489AN)).
     let _same_type: [SN76489; 2] = [SN76489::new(GAME_GEAR_PSG), SN76489::new(SN76489AN)];
 }
