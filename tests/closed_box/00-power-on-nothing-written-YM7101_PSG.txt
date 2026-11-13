@@ -1,0 +1,4 @@
+variant YM7101_PSG
+new 0
+run 64000
+take

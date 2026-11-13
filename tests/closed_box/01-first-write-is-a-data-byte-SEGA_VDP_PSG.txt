@@ -1,0 +1,12 @@
+variant SEGA_VDP_PSG
+new 0
+run 8
+w 63
+run 33600
+w 144
+run 33600
+w 176
+run 33600
+w 208
+run 67200
+take

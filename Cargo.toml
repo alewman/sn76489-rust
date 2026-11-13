@@ -1,0 +1,29 @@
+[package]
+name = "sn76489-rust"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "The SN76489 PSG and its Sega relatives, transcribed from, and proven equivalent to, sn76489-python"
+license = "MIT"
+readme = "README.md"
+publish = false
+
+[lib]
+name = "sn76489"
+
+# The core imports nothing by default. The `serde` feature makes `SN76489` serialisable (save
+# states for a board). The tests hash Kortink's capture (sha2), unpack the SMS Power wiki's two
+# zipped noise files (flate2), and round-trip a save state (serde_json).
+[features]
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+
+[dev-dependencies]
+flate2 = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+
+[profile.release]
+debug = 1

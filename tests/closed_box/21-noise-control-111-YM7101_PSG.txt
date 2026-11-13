@@ -1,0 +1,12 @@
+variant YM7101_PSG
+new 0
+run 8
+w 240
+run 96000
+w 198
+run 96000
+w 0
+run 96000
+w 231
+run 192000
+take

@@ -1,0 +1,4 @@
+variant SN76489AN
+new 0
+run 64000
+take

@@ -1,0 +1,18 @@
+variant SN76489AN
+new 0
+run 8
+w 133
+run 640
+w 0
+run 640
+w 159
+run 640
+w 0
+run 640
+w 7
+run 640
+w 15
+run 640
+w 2
+run 1280
+take
