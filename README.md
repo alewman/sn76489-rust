@@ -9,7 +9,7 @@ level at every tick, the same state after every call, for every part.
 `src/variants.rs` and `src/chip.rs` are sn76489-python's `variants.py` and `chip.py`, function
 for function, in the same order, with the same names and the same comments, spec citations and
 CHOICE/PROVISIONAL labels. Nothing is redesigned; where Rust forced a difference the module
-header says what it is. The library has no dependencies. The package is `sn76489-rust`, the
+header says what it is. It is the PSG of megadrive-rust and megadrive-rust-fast. The library has no dependencies. The package is `sn76489-rust`, the
 crate `sn76489`; it is not on crates.io (use it by path or git).
 
 **Where the behaviour comes from.** sn76489-python was written from documents under the rules
