@@ -1,15 +1,32 @@
 # Status
 
 sn76489-rust transcribes sn76489-python at **`f8157f497d8a38d85c02198496761a66c1178818`**
-(`f8157f4`, the restart with the 2026-11-13 amendment). All four rungs pass (2026-11-13).
+(`f8157f4`). All four rungs pass (2026-11-13).
+
+## How it was made
+
+- The **only source** is sn76489-python at the pin: its code, tests, scripts and docs. No
+  other emulator was read, no closed-box model was run, and nothing of the withdrawn
+  predecessor (in Python or Rust) or of any GPL or LGPL emulator was opened. Of the
+  reference's git-ignored `reference/` (fetched third-party files) only Kortink's hardware
+  capture, `kortink/white_noise.bin`, is opened, by one test, as the reference's own test
+  opens it.
+- **Transcribed, not redesigned**: function for function, in the same order, with the same
+  names (Rust case aside), comments, spec citations and CHOICE/PROVISIONAL labels. Where Rust
+  forces a difference the module header says so.
+- Where the Python looks wrong it is **not** fixed here: behaviour stays identical and the
+  case is listed below under "Suspected errors in the reference".
+- The reference's rung 5 (`validation/closed_box.py`) drives Nuked-PSG; here only its
+  *streams* are used, through the two cores.
 
 ## Results and the exact commands
 
 Run from the repository root. `cargo test --release` needs nothing else. Rungs 2-4 need the
 reference: `scripts/fetch_sn76489python.sh` clones it at the pin into the git-ignored
-`external/sn76489-python` (it has no remote; the default source is `../sn76489-python`). The
-Python side runs under PyPy (`~/.local/opt/pypy/bin/pypy3` when present; `PYTHON=` overrides,
-`JOBS=` sets the parallelism, default 8).
+`external/sn76489-python` (the default source is the checkout beside this one,
+`../sn76489-python`; `SN76489_PYTHON=` points the rung scripts at another). The Python side
+runs under PyPy when one is found (`~/.local/opt/pypy/bin/pypy3`, then `pypy3` on the `PATH`;
+`PYTHON=` overrides, `JOBS=` sets the parallelism, default 8).
 
 | Rung | Command | Result |
 | --- | --- | --- |
@@ -19,10 +36,8 @@ Python side runs under PyPy (`~/.local/opt/pypy/bin/pypy3` when present; `PYTHON
 | 4 | `scripts/rung4.sh` | PASS: 22 of 22 faults caught |
 
 Also: `cargo fmt --check` clean; `cargo clippy --release --all-targets --features serde -- -D
-warnings` and `cargo clippy --all-targets -- -D warnings` clean with clippy 0.1.93 (the
-`/usr/bin` cargo is 1.93.1 but `/snap/bin/cargo-clippy` is 0.1.78 and refuses the crate's
-`rust-version`; run clippy as
-`PATH=~/.rustup/toolchains/1.93.1-x86_64-unknown-linux-gnu/bin:$PATH cargo clippy ...`).
+warnings` and `cargo clippy --all-targets -- -D warnings` clean with clippy 0.1.93 (a clippy
+older than the crate's `rust-version`, 1.85, refuses the crate).
 `cargo test --release --features serde`: 73 tests (the 67, the closed-box hashes, two checks of
 the variants module, one of the test helpers' random generator, two save-state tests).
 
@@ -56,7 +71,8 @@ The tests' random streams are the reference's own: `tests/common/mod.rs` carries
 (`tests/helpers_check.rs`). Two tests read files when present, as the reference's do: Kortink's
 capture (`$SN76489_REFERENCE`, else `external/sn76489-python/reference`, else
 `../sn76489-python/reference`) and the SMS Power wiki's zipped noise files
-(`/data/emu/sms-python/reference/smspower-attach`); absent, they print why and pass, where
+(`reference/smspower-attach` in sms-python's checkout: `$SMS_PYTHON_DIR`, else the one beside
+this checkout); absent, they print why and pass, where
 pytest skips. Both were present for the results above.
 
 ### Rung 2: the lockstep
@@ -105,13 +121,11 @@ Per rung 1 file: contract 5, capture 5, manuals 13, community 13, provisional 16
 are the reference's own counts for its files, and fault by fault the same files catch the same
 faults (checked against `validation/faults.py` run at the pin under PyPy).
 
-A slip found and fixed on the way: the fault copies share four cargo target directories, cargo
+An error in the fault harness, found and fixed on the way: the fault copies share four cargo target directories, cargo
 names this crate's artifacts the same whatever directory the copy is in, and it judges freshness
 by modification time. A copy's files kept their copied times, so a copy could be judged with an
 artifact built from another copy. The script now stamps every file of a copy just before it
-builds, while it holds its target directory alone. The table above is from after the fix. The
-same pattern is in gb-apu-rust's `scripts/seeded_faults.py` (shared target directories,
-`shutil.copy2`), whose fault results may deserve a rerun with the same stamp.
+builds, while it holds its target directory alone. The table above is from after the fix.
 
 ### Speed
 
@@ -169,13 +183,12 @@ verbatim:
 
 ## Open items
 
-- No remote exists and nothing was pushed (as briefed). CI (`.github/workflows/ci.yml`: fmt,
-  clippy, `cargo test --release --features serde`, main and PRs, concurrency cancel) will run
-  once one does.
+- CI (`.github/workflows/ci.yml`) runs fmt, clippy and `cargo test --release --features
+  serde` on main and pull requests. Rungs 2 and 4 need the reference checked out and are not
+  part of it.
 - `tests/variants.rs` checks the written-out volume table against `10f64.powf(...)` bit for
   bit. That holds with glibc's `pow` (this machine and GitHub's Ubuntu runners); a platform whose
   `pow` rounds differently would fail that check without the core being wrong.
 - Rung 3 does not use the closed-box model's measured volume levels (the model is not run here),
   and the stand-in of `validation/as_observed.py` is not part of the core and is not
   transcribed.
-- The reference has no board adoption yet; this crate has none either.

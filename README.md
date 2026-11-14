@@ -3,14 +3,14 @@
 The SN76489 programmable sound generator and its Sega relatives (the discrete TI part of the
 SG-1000 and SC-3000, the Master System's VDP PSG, the Game Gear's with its stereo register, the
 Mega Drive's YM7101 PSG with its test bits), transcribed from
-[sn76489-python](../sn76489-python) at `f8157f4` and proven equivalent to it: the same output
+sn76489-python at `f8157f4` and proven equivalent to it: the same output
 level at every tick, the same state after every call, for every part.
 
 `src/variants.rs` and `src/chip.rs` are sn76489-python's `variants.py` and `chip.py`, function
 for function, in the same order, with the same names and the same comments, spec citations and
 CHOICE/PROVISIONAL labels. Nothing is redesigned; where Rust forced a difference the module
 header says what it is. The library has no dependencies. The package is `sn76489-rust`, the
-crate `sn76489`; it is not published (use it by path).
+crate `sn76489`; it is not on crates.io (use it by path or git).
 
 **Where the behaviour comes from.** sn76489-python was written from documents under the rules
 in its `docs/restart.md`: TI's and Sega's manuals, Maxim's SMS Power page, and John Kortink's
@@ -71,8 +71,8 @@ cargo run --release --example speed [seconds]
 
 `tests/closed_box/` holds rung 3's scripts (the reference's own streams, written by
 `scripts/export_closed_box.py`) and the SHA-256 of sn76489-python's trace of each, so
-`cargo test` replays rung 3 without Python. [docs/handoff-brief.md](docs/handoff-brief.md) is
-the brief the crate was built from.
+`cargo test` replays rung 3 without Python. [docs/status.md](docs/status.md) also records the
+rules the transcription was made under.
 
 ## Credits
 
@@ -82,6 +82,15 @@ Texas Instruments' and Sega's manuals. Two tests read files when they are on the
 Kortink's `white_noise.bin` (from sn76489-python's fetched `reference/`) and the SMS Power
 wiki's two noise files (from sms-python's). Where they are absent the tests say so and pass,
 as the reference's skip; the comparison with Kortink's capture always runs by its SHA-256.
+
+## History
+
+sn76489-python was rebuilt in November 2026. Its predecessor followed a GPL-licensed model's
+source code too closely to be published under the MIT licence, and was withdrawn, together with
+its Rust port. The reference is now written from manufacturer documents and hardware
+measurements under the rules in its `docs/restart.md`; the model is only run, as a closed box,
+to find differences. This crate transcribes the rebuilt reference; the withdrawn Rust port was
+not read.
 
 ## License
 
