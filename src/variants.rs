@@ -6,8 +6,8 @@
 //!
 //! - *documented*: a manufacturer's or community document says so;
 //! - *measured*: a capture from hardware says so;
-//! - *provisional*: no source settles it; the value is the hand-off brief's decision
-//!   (D numbers, sn76489-python's `docs/handoff-brief.md`) and a measurement would change the
+//! - *provisional*: no source settles it; the value is a recorded decision
+//!   (D numbers, sn76489-python's `docs/provenance.md`) and a measurement would change the
 //!   value, not the code;
 //! - *choice*: nothing speaks to it and this core had to pick.
 //!

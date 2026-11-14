@@ -196,7 +196,7 @@ fn test_stereo_is_readable() {
 
 #[test]
 fn test_write_test_exists_only_on_the_mega_drives_part() {
-    // Decision D7 (handoff-brief.md), correcting api.md. Python raises AttributeError;
+    // Decision D7 (provenance.md), correcting api.md. Python raises AttributeError;
     // here the call returns an error.
     let mut mega_drive = SN76489::new(YM7101_PSG);
     mega_drive.write_test(0x0200).unwrap();

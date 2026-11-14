@@ -2,8 +2,8 @@
 # The reference, sn76489-python, at the pin, into external/sn76489-python. It imports nothing,
 # so no venv: the scripts run it with PYTHONPATH. PyPy is used when found.
 # Usage: scripts/fetch_sn76489python.sh [source repo, default ../sn76489-python]
-# The reference has no remote; its git-ignored reference/ (fetched third-party files) is not
-# cloned.
+# The source defaults to the checkout beside this one; its git-ignored reference/ (fetched
+# third-party files) is not cloned.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PIN=f8157f497d8a38d85c02198496761a66c1178818

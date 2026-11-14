@@ -19,7 +19,7 @@
 mod common;
 
 use std::io::Read as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use common::{find, noise_bits, reference_dir, sha256};
 use sn76489::SN76489AN;
@@ -34,7 +34,14 @@ const CAPTURE_SHA256: &str = "ae43bc97f5c6d9524c56d7f1e8925242d6ac8a0bd40b33052c
 /// counted. FOUND by search against the capture, not predicted.
 const ROTATION: usize = 20_863;
 
-const SMS_ATTACH: &str = "/data/emu/sms-python/reference/smspower-attach";
+/// SMS Power's attachments in sms-python's git-ignored `reference/`: the checkout beside this
+/// one, unless `$SMS_PYTHON_DIR` names another.
+fn sms_attach() -> PathBuf {
+    std::env::var_os("SMS_PYTHON_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../sms-python"))
+        .join("reference/smspower-attach")
+}
 
 fn model_sequence() -> Vec<u8> {
     noise_bits(SN76489AN, 0x04, 32_767)
@@ -93,7 +100,7 @@ fn test_the_capture_repeats_after_32767_bits_and_no_sooner() {
 
 /// The one member of a zip archive (a local file header, then the deflated data).
 fn wiki_file(name: &str) -> Option<Vec<u8>> {
-    let archive = Path::new(SMS_ATTACH).join(name);
+    let archive = sms_attach().join(name);
     let Ok(data) = std::fs::read(&archive) else {
         eprintln!("skipped: {} is not on this machine", archive.display());
         return None;

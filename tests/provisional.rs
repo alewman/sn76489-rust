@@ -1,7 +1,7 @@
 //! Behaviours no source settles: what the core does, so that a change is seen.
 //!
 //! Nothing here is evidence about hardware. Each test pins either a PROVISIONAL
-//! value (a decision in docs/handoff-brief.md, held as data on the variant so a
+//! value (a decision in docs/provenance.md, held as data on the variant so a
 //! measurement changes one value) or a CHOICE (nothing speaks to it). If a recording
 //! overturns one, the test changes with the value.
 //!

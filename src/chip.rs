@@ -3,7 +3,7 @@
 //! Every rule names where it comes from. "spec 5.1" is a section of sn76489-python's
 //! `docs/spec.md`, which names the document behind it (TI's and Sega's manuals, Maxim's SMS
 //! Power page, John Kortink's BBC Micro capture); U and C numbers are that document's
-//! unknowns and contradictions, D numbers the decisions in its `docs/handoff-brief.md`.
+//! unknowns and contradictions, D numbers the decisions in its `docs/provenance.md`.
 //! A rule no source supports says CHOICE; one taken by decision says PROVISIONAL.
 //!
 //! What differs between the four parts is data on [`PSGVariant`] (`variants.rs`). Nothing
