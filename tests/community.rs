@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Rung 3: community documents whose authors checked them on hardware (tier 3).
 //!
 //! - Maxim's SN76489 page on the SMS Power development wiki (phase0.md S6) and his

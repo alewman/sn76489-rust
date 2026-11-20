@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Compare two directories of traces byte for byte: compare_traces.sh REF OURS LABEL.
 # Exit 0 when every reference trace has an identical twin.
 set -uo pipefail

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Rung 3's streams: the 51 streams of sn76489-python's ``validation/closed_box.py``
 (its ``streams()``), written as lockstep scripts for each of the four parts.
 

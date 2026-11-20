@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! The four parts this core models, as data.
 //!
 //! Section numbers ("spec 6.2") are those of sn76489-python's `docs/spec.md`; S, C and U

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Write lockstep scripts for rung 2: seeded random and scripted call sequences that
 scripts/lockstep_ref.py (sn76489-python) and examples/sn76489-trace.rs (this core) both run.
 

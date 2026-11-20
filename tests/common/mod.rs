@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Shared by the tests: ways to drive the chip and read its output as a board would.
 //!
 //! The tests look at what `take_samples()` returns wherever they can, and at state

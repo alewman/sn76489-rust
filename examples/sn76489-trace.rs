@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Run lockstep scripts (scripts/lockstep_gen.py, or rung 3's closed-box streams) on this core
 //! and print the trace that scripts/lockstep_ref.py prints for sn76489-python (rungs 2 and 3).
 //!

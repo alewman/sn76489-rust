@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # The reference, sn76489-python, at the pin, into external/sn76489-python. It imports nothing,
 # so no venv: the scripts run it with PYTHONPATH. PyPy is used when found.
 # Usage: scripts/fetch_sn76489python.sh [source repo, default ../sn76489-python]

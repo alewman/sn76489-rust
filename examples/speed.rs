@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! The real-time factor, in the reference README's terms: seconds of the Z80's 3,579,545 Hz
 //! clock (the PSG's input clock on these machines) run per second of wall time.
 //!

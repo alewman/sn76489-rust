@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! The trace shared by examples/sn76489-trace.rs (rungs 2 and 3, against sn76489-python) and
 //! tests/closed_box.rs (rung 3 under `cargo test`): one script in, the trace that
 //! scripts/lockstep_ref.py prints for sn76489-python out.

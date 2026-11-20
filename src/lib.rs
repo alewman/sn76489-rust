@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! The SN76489 programmable sound generator and its Sega relatives.
 //!
 //! Written from documents (sn76489-python's `docs/spec.md`), not from another program's

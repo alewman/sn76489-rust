@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Not a transcribed test (sn76489-python has no restore: its boards walk the attributes).
 //! With the `serde` feature a chip saved half way through a stream and read back goes on
 //! exactly as the one that was never saved, on every part and with a replaced variant.

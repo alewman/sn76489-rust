@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Behaviours no source settles: what the core does, so that a change is seen.
 //!
 //! Nothing here is evidence about hardware. Each test pins either a PROVISIONAL

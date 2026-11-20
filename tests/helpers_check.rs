@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Not a transcribed test: the helpers' `Rng` is Python's `random.Random`, checked against
 //! numbers CPython 3 and PyPy 3.11 print for the same calls.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Rung 1: the one capture from hardware in hand.
 //!
 //! John Kortink digitised the white noise of the SN76489 in his BBC Micro and

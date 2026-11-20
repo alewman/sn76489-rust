@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Rung 2: register-stream lockstep. Seeded random and scripted call sequences for the four
 # parts (scripts/lockstep_gen.py) run on both cores; the traces (every sample, every state
 # field after every operation, every write_test outcome) must be identical byte for byte.

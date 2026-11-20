@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Rung 3: the reference's validation streams, the 51 of validation/closed_box.py's streams(),
 # replayed through both cores (never the closed-box model) on each of the four parts.
 # 1. the committed scripts in tests/closed_box/ must be what scripts/export_closed_box.py

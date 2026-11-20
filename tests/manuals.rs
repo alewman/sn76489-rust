@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Rung 2: the manufacturers' documents (tier 2).
 //!
 //! Each check is a row of a printed table or a sentence, cited by document and page:

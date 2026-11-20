@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! The sound generator: three tone channels and a noise channel behind one write port.
 //!
 //! Every rule names where it comes from. "spec 5.1" is a section of sn76489-python's

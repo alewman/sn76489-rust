@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Not a transcribed test: the check the variants module's header promises. Python computes
 //! `IDEAL_VOLUME_TABLE` as `10 ** (-0.1 * step)`; Rust writes the numbers out (a `const`
 //! cannot call `powf`). Each must be that same `f64`, bit for bit.

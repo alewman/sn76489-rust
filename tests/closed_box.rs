@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 //! Rung 3 under `cargo test`: the 51 streams of sn76489-python's `validation/closed_box.py`,
 //! on each of the four parts (`tests/closed_box/*.txt`, written by
 //! scripts/export_closed_box.py), replayed through this core. Each trace must have the SHA-256

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Rung 1: every test in sn76489-python's tests/ that exercises the core, transcribed
 # (tests/contract.rs, capture.rs, manuals.rs, community.rs, provisional.rs).
 set -euo pipefail

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Run lockstep scripts (scripts/lockstep_gen.py, or rung 3's closed-box streams) on
 sn76489-python and print the trace that examples/sn76489-trace.rs prints for this core.
 

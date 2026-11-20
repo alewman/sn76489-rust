@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Sourced by the rung scripts: the reference and its interpreter.
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 REF=${SN76489_PYTHON:-"$ROOT/external/sn76489-python"}
