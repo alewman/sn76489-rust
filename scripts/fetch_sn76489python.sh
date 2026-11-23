@@ -7,7 +7,7 @@
 # third-party files) is not cloned.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-PIN=f8157f497d8a38d85c02198496761a66c1178818
+PIN=3c5d703530cb59e00b19b259ca4d1b1f55e4bf2d
 SRC=${1:-"$ROOT/../sn76489-python"}
 DEST="$ROOT/external/sn76489-python"
 mkdir -p "$ROOT/external"

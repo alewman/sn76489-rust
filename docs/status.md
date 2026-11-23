@@ -1,7 +1,9 @@
 # Status
 
 sn76489-rust transcribes sn76489-python at **`f8157f497d8a38d85c02198496761a66c1178818`**
-(`f8157f4`). All four rungs pass (2026-11-13).
+(`f8157f4`). All four rungs pass (2026-11-13). The core's history rewrite of 2026-11-22 took
+its GPL harness out of every commit: the reference is now fetched at `3c5d703`, `f8157f4`
+rewritten, the same code; the transcription's citations keep `f8157f4`.
 
 ## How it was made
 
