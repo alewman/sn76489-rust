@@ -1,0 +1,28 @@
+# Provenance
+
+Where this crate's code came from, and the licence of each source. Written 2026-11-25 by the
+family's provenance audit, wave 2, from this repository's own history, documents and comments.
+No third-party source was opened to write this file.
+
+## Verdict: clean
+
+| Part | Source | Licence | Verdict |
+| --- | --- | --- | --- |
+| `src/` (`chip.rs`, `variants.rs`, `lib.rs`) | transcribed from sn76489-python alone, at `f8157f4` (now `3c5d703` after the core's 2026-11-22 history rewrite, the same code); docs/status.md "How it was made" | MIT (the family's own work) | **clean** |
+| Facts the comments attribute to MAME ("a medium volume tone", the Sega part's noise notes), to Maxim's SMS Power page and to TI's and Sega's manuals | restated through the reference, each tagged PROVISIONAL or with its document | documents; MAME as a description, no code | **clean** |
+| `tests/closed_box/*.txt` | the reference's `validation/closed_box.py` stream table, written out by `scripts/export_closed_box.py` as lockstep scripts (writes and run lengths only); the Nuked-PSG model it once fed was never built or run here | MIT (our own stream definitions) | **clean** |
+| `tests/`, `scripts/`, `examples/` | the reference's tests transcribed; the ladder's drivers | MIT | **clean** |
+
+What the reference rests on is recorded with its chain in sn76489-python's
+`docs/provenance.md`; this crate adds no source of its own.
+
+## How it was checked
+
+- Commit messages (7 commits, 2026-11-13 to 2026-11-22) and docs/status.md: "No other emulator
+  was read, no closed-box model was run, and nothing of the withdrawn predecessor (in Python or
+  Rust) or of any GPL or LGPL emulator was opened." The only third-party file opened is
+  Kortink's hardware capture, by one test, from the reference's git-ignored `reference/`.
+- Every mention of an emulator in the tree (`git grep`): MAME (facts named as MAME's) and
+  Nuked-PSG (named as the reference's closed box, not used here). No GPL or LGPL code, no quoted
+  fragment of one, no function or variable name taken from one.
+- History: every commit by the family's handle; no third-party file was ever committed.
