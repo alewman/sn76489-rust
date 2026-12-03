@@ -62,14 +62,14 @@ fn an_unknown_part_name_is_refused() {
 }
 
 #[test]
-fn a_save_from_before_clocks_per_tick_reads_back_with_16() {
-    // Saves written before the TMS9919 row (sn76489-python 7354593) have no
-    // `clocks_per_tick`; every part then divided by 16.
-    let chip = SN76489::default();
-    let saved = serde_json::to_string(&chip)
-        .unwrap()
-        .replace("\"clocks_per_tick\":16,", "");
-    assert!(!saved.contains("clocks_per_tick"));
-    let restored: SN76489 = serde_json::from_str(&saved).unwrap();
-    assert_eq!(restored, chip);
+fn a_saved_chip_is_the_bytes_it_was_before_clocks_per_tick() {
+    // clocks_per_tick (sn76489-python 7354593) is not saved, so a board's saved PSG keeps
+    // its bytes; it comes back from the named part, 2 for the TMS9919.
+    for part in VARIANTS {
+        let chip = SN76489::new(part);
+        let saved = serde_json::to_string(&chip).unwrap();
+        assert!(!saved.contains("clocks_per_tick"));
+        let restored: SN76489 = serde_json::from_str(&saved).unwrap();
+        assert_eq!(restored.variant.clocks_per_tick, part.clocks_per_tick);
+    }
 }

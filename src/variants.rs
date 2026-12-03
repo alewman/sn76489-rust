@@ -27,8 +27,11 @@
 //!   ..SEGA_VDP_PSG }`, where Python writes `dataclasses.replace(SEGA_VDP_PSG, volume_table=...)`.
 //! - `name` is a `&'static str`. With the `serde` feature a variant is saved with every field
 //!   and its name, and read back only when the name is one of the parts below (a board's
-//!   replaced variant keeps its part's name, as `dataclasses.replace` does). A save state
-//!   written before `clocks_per_tick` existed reads back with 16, the only value then.
+//!   replaced variant keeps its part's name, as `dataclasses.replace` does). Every field but
+//!   `clocks_per_tick` is saved: that one is read back from the named part, so that the bytes
+//!   of a saved chip stay what they were before the field existed (megadrive-rust writes its
+//!   PSG with bincode inside its save states), at the cost that a board which replaces
+//!   `clocks_per_tick` must replace it again after loading.
 //! - Integer fields are `u32`; the attenuation and latch fields `u32` too, as the chip's state.
 //!   `clocks_per_tick` and `CLOCKS_PER_SAMPLE` are `u64`, the type of the clock count they
 //!   divide.
@@ -220,7 +223,7 @@ pub fn variant(name: &str) -> Option<PSGVariant> {
 #[cfg(feature = "serde")]
 mod serde_impl {
     //! Every field, the name included; the name is matched back to a part's `&'static str`.
-    use super::{variant, PSGVariant, CLOCKS_PER_SAMPLE};
+    use super::{variant, PSGVariant};
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     #[derive(Serialize, Deserialize)]
@@ -236,14 +239,7 @@ mod serde_impl {
         noise_shift_level: u32,
         test_override: bool,
         ready_clocks: u32,
-        #[serde(default = "default_clocks_per_tick")]
-        clocks_per_tick: u64,
         volume_table: [f64; 16],
-    }
-
-    /// A save state from before the field existed: every part then divided by 16.
-    fn default_clocks_per_tick() -> u64 {
-        CLOCKS_PER_SAMPLE
     }
 
     impl Serialize for PSGVariant {
@@ -260,7 +256,6 @@ mod serde_impl {
                 noise_shift_level: self.noise_shift_level,
                 test_override: self.test_override,
                 ready_clocks: self.ready_clocks,
-                clocks_per_tick: self.clocks_per_tick,
                 volume_table: self.volume_table,
             }
             .serialize(serializer)
@@ -284,7 +279,8 @@ mod serde_impl {
                 noise_shift_level: s.noise_shift_level,
                 test_override: s.test_override,
                 ready_clocks: s.ready_clocks,
-                clocks_per_tick: s.clocks_per_tick,
+                // Not saved (see the module header): the named part's.
+                clocks_per_tick: part.clocks_per_tick,
                 volume_table: s.volume_table,
             })
         }

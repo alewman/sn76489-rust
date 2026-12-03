@@ -185,8 +185,12 @@ State a save state carries (all `pub`): `variant`, `tone: [u32; 3]`, `noise`, `v
 `stereo`, `latched`, `counters: [u32; 3]`, `outputs: [u32; 3]`, `noise_counter`, `noise_input`,
 `lfsr`, `test` (all `u32`), `clock_remainder: u64`, `samples: Vec<(f64, f64)>`. With the `serde`
 feature `SN76489` and `PSGVariant` are `Serialize`/`Deserialize`; a variant is read back only
-when its name is one of the five parts' (a replaced variant keeps its part's name); a save
-written before `clocks_per_tick` existed reads back with 16.
+when its name is one of the five parts' (a replaced variant keeps its part's name).
+`clocks_per_tick` is not saved but read back from the named part, so a saved chip is the same
+bytes as before the TMS9919 row (checked 2026-12-03: the JSON of 200 writes on each of the four
+older parts identical to the build at `069f40c`; megadrive-rust and megadrive-rust-fast, which
+write the PSG with bincode in their save states, build against it unchanged). A board that
+replaces `clocks_per_tick` must replace it again after loading.
 `variant.clocks_per_tick: u64` is the input clocks per tick: 16, or 2 on the TMS9919.
 `variant.ready_clocks` is 32 on the discrete chip, 4 on the TMS9919 (PROVISIONAL, D14) and 0
 on Sega's parts; the core does nothing with it.
