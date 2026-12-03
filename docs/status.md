@@ -1,9 +1,12 @@
 # Status
 
-sn76489-rust transcribes sn76489-python at **`f8157f497d8a38d85c02198496761a66c1178818`**
-(`f8157f4`). All four rungs pass (2026-11-13). The core's history rewrite of 2026-11-22 took
-its GPL harness out of every commit: the reference is now fetched at `3c5d703`, `f8157f4`
-rewritten, the same code; the transcription's citations keep `f8157f4`.
+sn76489-rust transcribes sn76489-python at **`7354593ff19907372a2b110f76e80230b9c225f1`**
+(`7354593`). All four rungs pass (2026-12-03). It was made at `f8157f4` (2026-11-13); the core's
+history rewrite of 2026-11-22 took its GPL harness out of every commit (`3c5d703`, the same
+code); on 2026-12-03 the TMS9919 (SN94624) row of `fc093de` was carried (`clocks_per_tick` on
+the variant, `CLOCKS_PER_SAMPLE` moved to `variants.rs`, READY 4 input clocks; spec section 16,
+D14), with `7354593` (docs only). Between `3c5d703` and `fc093de` the reference's code changed
+only in comments, SPDX headers and its closed-box harness's location.
 
 ## How it was made
 
@@ -32,32 +35,37 @@ runs under PyPy when one is found (`~/.local/opt/pypy/bin/pypy3`, then `pypy3` o
 
 | Rung | Command | Result |
 | --- | --- | --- |
-| 1 | `scripts/rung1.sh` | PASS: 67 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14) |
-| 2 | `scripts/rung2.sh` (64 scripts per part, seed 1, 400 operations) | PASS: 284 of 284 traces identical (22,312,087 samples, 106,536 state lines) |
-| 3 | `scripts/rung3.sh` | PASS: 204 of 204 traces identical (51 streams x 4 parts; 8,216,724 samples, 28,372 state lines); `cargo test --test closed_box` 204 of 204 hashes |
-| 4 | `scripts/rung4.sh` | PASS: 22 of 22 faults caught |
+| 1 | `scripts/rung1.sh` | PASS: 74 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14, tms9919 7) |
+| 2 | `scripts/rung2.sh` (64 scripts per part, seed 1, 400 operations) | PASS: 355 of 355 traces identical (83,114,092 samples, 133,170 state lines) |
+| 3 | `scripts/rung3.sh` | PASS: 255 of 255 traces identical (51 streams x 5 parts; 24,650,372 samples, 35,465 state lines); `cargo test --test closed_box` 255 of 255 hashes |
+| 4 | `scripts/rung4.sh` | PASS: 27 of 27 faults caught |
 
 Also: `cargo fmt --check` clean; `cargo clippy --release --all-targets --features serde -- -D
-warnings` and `cargo clippy --all-targets -- -D warnings` clean with clippy 0.1.93 (a clippy
-older than the crate's `rust-version`, 1.85, refuses the crate).
-`cargo test --release --features serde`: 73 tests (the 67, the closed-box hashes, two checks of
-the variants module, one of the test helpers' random generator, two save-state tests).
+warnings` and `cargo clippy --all-targets -- -D warnings` clean (2026-12-03 with rustup's stable
+toolchain, cargo 1.99.1; first with clippy 0.1.93; a clippy older than the crate's
+`rust-version`, 1.85, refuses the crate).
+`cargo test --release --features serde`: 81 tests (the 74, the closed-box hashes, two checks of
+the variants module, one of the test helpers' random generator, three save-state tests).
 
 ### Rung 1: what was transcribed
 
-Every test of the reference's five files: `test_contract.py` (12), `test_capture.py` (4),
-`test_manuals.py` (24), `test_community.py` (14), `test_provisional.py` (14); 233 cases in
-pytest, 67 functions here with the parameters as loops. The reference's own suite passes at the
-pin under PyPy (`PYTHONPATH=src pypy -m pytest`: 232 passed, 1 skipped: the clone has no
-`reference/kortink/white_noise.bin`). Left out, with the reason:
+Every test of the reference's six files: `test_contract.py` (12), `test_capture.py` (4),
+`test_manuals.py` (24), `test_community.py` (14), `test_provisional.py` (14),
+`test_tms9919.py` (7; 13 cases); 246 cases in pytest, 74 functions here with the parameters as
+loops. The reference's own suite passes at the pin under PyPy (`PYTHONPATH=src pypy -m pytest`:
+244 passed, 2 skipped: the clone has no `reference/` and no sms-python attachments beside it).
+`pytest.approx` in `tests/tms9919.rs` follows pytest's tolerance rule (an `abs` alone is the
+whole tolerance, otherwise the larger of `rel` x expected, default 1e-6, and 1e-12). Left out,
+with the reason:
 
 - `test_an_instance_stays_under_pypys_eighty_attributes`: PyPy's attribute limit has no Rust
   counterpart.
 
 Carried as far as Rust has an equivalent, said at each test:
 
-- `test_the_names_api_md_lists_are_the_public_surface`: the `use` of the seven names is the
+- `test_the_names_api_md_lists_are_the_public_surface`: the `use` of the nine names is the
   check (the file does not build without them).
+- `test_both_names_are_one_part` (`SN94624 is TMS9919`): the two `const`s are equal.
 - `test_state_is_plain_attributes_and_copies_out_and_back`: every public field is copied by hand
   into a fresh chip, as a save-state walker sets Python's attributes; their plainness is their
   types.
@@ -79,14 +87,18 @@ pytest skips. Both were present for the results above.
 
 ### Rung 2: the lockstep
 
-`scripts/lockstep_gen.py` writes the scripts; `scripts/lockstep_ref.py` (sn76489-python, under
+`scripts/lockstep_gen.py` writes the scripts (since 2026-12-03 for five parts, the TMS9919
+added); `scripts/lockstep_ref.py` (sn76489-python, under
 PyPy) and `examples/sn76489-trace.rs` (this core) run them and print traces, compared with
 `cmp` by `scripts/compare_traces.sh`. Per part: 64 seeded random scripts (writes weighted toward
 latch, data and attenuation bytes, some wider than a byte; `run` by amounts from 0 to 400,000
 clocks, odd and even; stereo writes; `write_test` with any 16-bit value on every part, so the
 missing register's error is compared too; resets with and without `silent_start`), a quarter of
 them with replaced variant fields first (latch, data-byte flag, shift level, tone-zero period,
-power-on attenuation, stereo, test override, register length and taps, a random volume table),
+power-on attenuation, stereo, test override, register length and taps, a random volume table,
+and `clocks_per_tick` from 1, 2, 3, 8, 16 or 17, drawn from a stream of its own so that the
+four older parts' scripts are the ones written before it existed: 48 of the 80 replaced scripts
+carry it),
 and seven scripted ones (every tone value of interest on each channel, every noise control
 under five third-tone values with rewrites, the test override for every source, every stereo
 bit, power-on data bytes, small runs). The trace holds every state field after every call,
@@ -100,7 +112,7 @@ coded (losslessly). Levels are compared as bits, not within a tolerance.
 (run to each event's clock, then the write or test bits, then run to the end). No model is built
 or run: `build()` is never called and the clone has no `reference/` to build one from. Two
 differences from the reference's own use, both because the model is not run: the streams run on
-all four parts (the reference compares only `YM7101_PSG`, against the model), and with each
+all five parts (the reference compares only `YM7101_PSG`, against the model), and with each
 part's own volume table (the reference substitutes the model's measured levels).
 `scripts/rung3.sh` checks that the committed `tests/closed_box/*.txt` are what the exporter
 writes from the reference, compares the two cores' traces byte for byte, and runs the
@@ -108,20 +120,24 @@ writes from the reference, compares the two cores' traces byte for byte, and run
 
 ### Rung 4: the seeded faults
 
-`scripts/seeded_faults.py` applies each of the reference's 22 faults (`validation/faults.py`) as
+`scripts/seeded_faults.py` applies each of the reference's 27 faults (`validation/faults.py`) as
 the same rule broken the same way in `src/` (the volume-table fault replaces the written-out
 table by the one `10 ** (-0.1 * (step + 1))` gives), each in a copy under `external/faults/`,
 and judges it by every rung. The unbroken copy passes every rung first.
 
 | Rung | Faults caught |
 | --- | --- |
-| 1 (transcribed tests) | 22 of 22 |
-| 2 (lockstep) | 22 of 22 |
-| 3 (closed-box streams) | 21 of 22 (not "stereo: left reads the right-hand bits": the streams write no stereo register, so both sides carry every channel) |
+| 1 (transcribed tests) | 27 of 27 |
+| 2 (lockstep) | 26 of 27 (not "TMS9919: READY the discrete chip's 32 clocks": the core does nothing with `ready_clocks`, so only a test that reads it can see it) |
+| 3 (closed-box streams) | 25 of 27 (not the READY fault, and not "stereo: left reads the right-hand bits": the streams write no stereo register, so both sides carry every channel) |
 
-Per rung 1 file: contract 5, capture 5, manuals 13, community 13, provisional 16 of 22. These
-are the reference's own counts for its files, and fault by fault the same files catch the same
-faults (checked against `validation/faults.py` run at the pin under PyPy).
+Per rung 1 file: contract 5, capture 5, manuals 13, community 13, provisional 16, tms9919 10 of
+27. These are the reference's own counts for its files, and fault by fault the same files catch
+the same faults (checked against `validation/faults.py` run at the pin under PyPy, 2026-12-03:
+27 of 27, none unnoticed). The fault "the core ignores the variant's prescaler" replaces both
+uses of `self.variant.clocks_per_tick` in `run` (Python's one `divmod`) by `CLOCKS_PER_SAMPLE`;
+"divide by 8 instead of 16" now breaks the constant in `variants.rs`, where the reference moved
+it.
 
 An error in the fault harness, found and fixed on the way: the fault copies share four cargo target directories, cargo
 names this crate's artifacts the same whatever directory the copy is in, and it judges freshness
@@ -136,7 +152,10 @@ noise at rate 3), a `run(228)` per NTSC scan line, a volume write every line, `t
 once a frame. Measured as the reference's README measures time: seconds of the Z80's 3,579,545 Hz
 clock per second of wall time. On this machine (32 cores shared, load 10 to 27 during the runs):
 about **1,400 to 1,650 times real time** for every part (600 s of clock in 0.42 s; 120 s in
-0.072-0.077 s). The reference under PyPy 3.11 on the same load: 21.6 times real time (20 s of
+0.072-0.077 s). 2026-12-03, after the TMS9919 row (load 30 to 40): the best of three 120 s runs
+per part 1,593-1,638x for the four older parts against 1,582-1,646x for the build before it, no
+difference the noise can show (single runs fell as low as 680x on both builds); the TMS9919,
+with eight times the samples per second of clock, about 187x. The reference under PyPy 3.11 on the same load: 21.6 times real time (20 s of
 clock in 0.93 s; script not committed, the same loop in Python).
 
 ## The Rust API a board uses
@@ -145,8 +164,9 @@ clock in 0.93 s; script not committed, the same loop in Python).
 use sn76489::{
     SN76489, PSGVariant, CLOCKS_PER_SAMPLE,   // CLOCKS_PER_SAMPLE: u64 = 16
     SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG,
+    TMS9919, SN94624,                         // the TI-99/4A's part, two names, one value
     NoTestRegister,                           // write_test's error on parts without it
-    IDEAL_VOLUME_TABLE, VARIANTS, variant,    // the ideal curve; the four parts; by name
+    IDEAL_VOLUME_TABLE, VARIANTS, variant,    // the ideal curve; the five parts; by name
 };
 
 let mut psg = SN76489::new(SEGA_VDP_PSG);      // Python: SN76489(SEGA_VDP_PSG)
@@ -156,7 +176,7 @@ psg.write(value);                              // u32, masked to a byte, as Pyth
 psg.write_stereo(value);                       // Game Gear port $06; ignored elsewhere
 psg.write_test(debug_register_0)?;             // Mega Drive only; Err(NoTestRegister) elsewhere
 psg.run(cycles);                               // u64 input clocks
-let samples: Vec<(f64, f64)> = psg.take_samples(); // one (left, right) per 16 clocks, 0.0-4.0
+let samples: Vec<(f64, f64)> = psg.take_samples(); // one (left, right) per tick, 0.0-4.0
 psg.reset(false);                              // reset(silent_start=False)
 psg.stereo;                                    // readable state: every field is pub
 ```
@@ -165,9 +185,11 @@ State a save state carries (all `pub`): `variant`, `tone: [u32; 3]`, `noise`, `v
 `stereo`, `latched`, `counters: [u32; 3]`, `outputs: [u32; 3]`, `noise_counter`, `noise_input`,
 `lfsr`, `test` (all `u32`), `clock_remainder: u64`, `samples: Vec<(f64, f64)>`. With the `serde`
 feature `SN76489` and `PSGVariant` are `Serialize`/`Deserialize`; a variant is read back only
-when its name is one of the four parts' (a replaced variant keeps its part's name).
-`variant.ready_clocks` is 32 on the discrete chip and 0 on Sega's parts; the core does nothing
-with it.
+when its name is one of the five parts' (a replaced variant keeps its part's name); a save
+written before `clocks_per_tick` existed reads back with 16.
+`variant.clocks_per_tick: u64` is the input clocks per tick: 16, or 2 on the TMS9919.
+`variant.ready_clocks` is 32 on the discrete chip, 4 on the TMS9919 (PROVISIONAL, D14) and 0
+on Sega's parts; the core does nothing with it.
 
 ## Suspected errors in the reference
 

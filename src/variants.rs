@@ -14,7 +14,7 @@
 //!
 //! No logic anywhere asks which variant it is running: it reads these fields.
 //!
-//! A transcription of sn76489-python's `src/sn76489_python/variants.py` at f8157f4. Where Rust
+//! A transcription of sn76489-python's `src/sn76489_python/variants.py` at 7354593. Where Rust
 //! forced a difference:
 //!
 //! - Python computes `IDEAL_VOLUME_TABLE` at import as `10 ** (-0.1 * step)`. A Rust `const`
@@ -26,9 +26,19 @@
 //!   replaces a field with struct update syntax, `PSGVariant { volume_table: measured,
 //!   ..SEGA_VDP_PSG }`, where Python writes `dataclasses.replace(SEGA_VDP_PSG, volume_table=...)`.
 //! - `name` is a `&'static str`. With the `serde` feature a variant is saved with every field
-//!   and its name, and read back only when the name is one of the four parts below (a board's
-//!   replaced variant keeps its part's name, as `dataclasses.replace` does).
+//!   and its name, and read back only when the name is one of the parts below (a board's
+//!   replaced variant keeps its part's name, as `dataclasses.replace` does). A save state
+//!   written before `clocks_per_tick` existed reads back with 16, the only value then.
 //! - Integer fields are `u32`; the attenuation and latch fields `u32` too, as the chip's state.
+//!   `clocks_per_tick` and `CLOCKS_PER_SAMPLE` are `u64`, the type of the clock count they
+//!   divide.
+//! - Python's `TMS9919 = replace(SN76489AN, ...)` is struct update syntax, and its alias
+//!   `SN94624 = TMS9919` a second `const` of the same value.
+
+/// Input clocks per tick and per output level on every part but the TMS9919: the
+/// chip's divide-by-16 (spec 4.1, documented: TI's data sheet, "decremented at a
+/// N/16 rate").
+pub const CLOCKS_PER_SAMPLE: u64 = 16;
 
 /// Amplitude for each 4-bit attenuation: 2 dB a step (a voltage ratio of 10^-0.1),
 /// value 0 loudest, value 15 off whatever the step before it was. Documented: spec
@@ -121,6 +131,12 @@ pub struct PSGVariant {
     /// board that wires READY to the CPU's WAIT, as the SC-3000 does, reads it here.
     pub ready_clocks: u32,
 
+    /// Input clocks per tick (and per output level). 16 on the discrete chip and on
+    /// Sega's parts (spec 4.1, documented). 2 on the TMS9919 (SN94624) of the TI-99/4A:
+    /// TI's console schematic fits it with a 447 kHz clock where the SN76489 takes
+    /// 3.58 MHz, and TI's tone formula then gives the same notes (spec section 16).
+    pub clocks_per_tick: u64,
+
     /// Amplitude per attenuation value. The ideal table unless a board passes a
     /// measured one (D11): `PSGVariant { volume_table: ..., ..variant }`.
     pub volume_table: [f64; 16],
@@ -142,6 +158,7 @@ impl PSGVariant {
             noise_shift_level: 1,
             test_override: false,
             ready_clocks: 0,
+            clocks_per_tick: CLOCKS_PER_SAMPLE,
             volume_table: IDEAL_VOLUME_TABLE,
         }
     }
@@ -171,11 +188,31 @@ pub const YM7101_PSG: PSGVariant = PSGVariant {
     ..PSGVariant::with_defaults("YM7101 PSG", 16, 0x0009)
 };
 
-/// The four parts, in the order the reference's tests list them (`ALL`). Not in
-/// `variants.py`: the ladder's tools and a save state find a part by its name here.
-pub const VARIANTS: [PSGVariant; 4] = [SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG];
+/// The TI-99/4A's sound chip: TI's diagram calls it the TMS9919, its schematic and
+/// MAME the SN94624 (spec section 16, C10). The discrete chip's behaviour behind a
+/// divide-by-2 instead of a divide-by-16: documented by arithmetic on two TI
+/// statements (the schematic's 447 kHz against 3.58 MHz for the SN76489, and the
+/// GPL Programmer's Guide's N = 111860 / f), and MAME's note "the same as SN76489
+/// but lacks the /8 divider" (emulator tier) agrees. READY is the discrete chip's
+/// 32 clocks of 3.58 MHz held for the same time, 4 clocks of 447 kHz: PROVISIONAL
+/// (D14, U16). Noise, tone value 0 and power-on are the discrete chip's:
+/// PROVISIONAL (D14, U17; no source on the SN94624's own).
+pub const TMS9919: PSGVariant = PSGVariant {
+    name: "TMS9919 (SN94624)",
+    clocks_per_tick: 2,
+    ready_clocks: 4,
+    ..SN76489AN
+};
 
-/// The part with this name (`PSGVariant::name`), if it is one of the four.
+/// The same part under the name on TI's schematic and in MAME.
+pub const SN94624: PSGVariant = TMS9919;
+
+/// The parts: the four in the order the reference's tests list them (`ALL`), then the
+/// TMS9919. Not in `variants.py`: the ladder's tools and a save state find a part by its
+/// name here.
+pub const VARIANTS: [PSGVariant; 5] = [SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG, TMS9919];
+
+/// The part with this name (`PSGVariant::name`), if it is one of `VARIANTS`.
 pub fn variant(name: &str) -> Option<PSGVariant> {
     VARIANTS.iter().copied().find(|v| v.name == name)
 }
@@ -183,7 +220,7 @@ pub fn variant(name: &str) -> Option<PSGVariant> {
 #[cfg(feature = "serde")]
 mod serde_impl {
     //! Every field, the name included; the name is matched back to a part's `&'static str`.
-    use super::{variant, PSGVariant};
+    use super::{variant, PSGVariant, CLOCKS_PER_SAMPLE};
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     #[derive(Serialize, Deserialize)]
@@ -199,7 +236,14 @@ mod serde_impl {
         noise_shift_level: u32,
         test_override: bool,
         ready_clocks: u32,
+        #[serde(default = "default_clocks_per_tick")]
+        clocks_per_tick: u64,
         volume_table: [f64; 16],
+    }
+
+    /// A save state from before the field existed: every part then divided by 16.
+    fn default_clocks_per_tick() -> u64 {
+        CLOCKS_PER_SAMPLE
     }
 
     impl Serialize for PSGVariant {
@@ -216,6 +260,7 @@ mod serde_impl {
                 noise_shift_level: self.noise_shift_level,
                 test_override: self.test_override,
                 ready_clocks: self.ready_clocks,
+                clocks_per_tick: self.clocks_per_tick,
                 volume_table: self.volume_table,
             }
             .serialize(serializer)
@@ -239,6 +284,7 @@ mod serde_impl {
                 noise_shift_level: s.noise_shift_level,
                 test_override: s.test_override,
                 ready_clocks: s.ready_clocks,
+                clocks_per_tick: s.clocks_per_tick,
                 volume_table: s.volume_table,
             })
         }

@@ -2,8 +2,8 @@
 
 The SN76489 programmable sound generator and its Sega relatives (the discrete TI part of the
 SG-1000 and SC-3000, the Master System's VDP PSG, the Game Gear's with its stereo register, the
-Mega Drive's YM7101 PSG with its test bits), transcribed from
-sn76489-python at `f8157f4` and proven equivalent to it: the same output
+Mega Drive's YM7101 PSG with its test bits) and the TI-99/4A's TMS9919 (SN94624), transcribed
+from sn76489-python at `7354593` and proven equivalent to it: the same output
 level at every tick, the same state after every call, for every part.
 
 `src/variants.rs` and `src/chip.rs` are sn76489-python's `variants.py` and `chip.py`, function
@@ -34,8 +34,9 @@ psg.run(3_579_545);            // one second of the Z80's clock
 let samples = psg.take_samples(); // one (left, right) pair per 16 clocks, 0.0 to 4.0
 ```
 
-The four parts are `PSGVariant` values: `SN76489AN`, `SEGA_VDP_PSG`, `GAME_GEAR_PSG`,
-`YM7101_PSG`. A board replaces a field with struct update syntax, for example a measured volume
+The five parts are `PSGVariant` values: `SN76489AN`, `SEGA_VDP_PSG`, `GAME_GEAR_PSG`,
+`YM7101_PSG` and `TMS9919` (also named `SN94624`), which divides its input clock by 2, not 16
+(`clocks_per_tick`; a pair per 2 clocks of the TI-99/4A's 447 kHz GROMCLK). A board replaces a field with struct update syntax, for example a measured volume
 curve: `SN76489::new(PSGVariant { volume_table: measured, ..SEGA_VDP_PSG })`.
 [docs/status.md](docs/status.md) lists the whole Rust API a board uses.
 
@@ -50,10 +51,10 @@ All four rungs pass. Results and exact commands: [docs/status.md](docs/status.md
 
 | Rung | What | Result |
 | --- | --- | --- |
-| 1 | sn76489-python's tests, transcribed | 67 of 67 |
-| 2 | Register-stream lockstep: 284 seeded random and scripted scripts over the four parts and replaced fields; every sample and every state field after every call | 284 of 284 identical |
-| 3 | The 51 streams of the reference's `validation/closed_box.py`, through both cores, on every part | 204 of 204 identical |
-| 4 | The reference's 22 seeded faults, broken the same way here | 22 of 22 caught |
+| 1 | sn76489-python's tests, transcribed | 74 of 74 |
+| 2 | Register-stream lockstep: 355 seeded random and scripted scripts over the five parts and replaced fields; every sample and every state field after every call | 355 of 355 identical |
+| 3 | The 51 streams of the reference's `validation/closed_box.py`, through both cores, on every part | 255 of 255 identical |
+| 4 | The reference's 27 seeded faults, broken the same way here | 27 of 27 caught |
 
 Speed (release build, a board's load): about 1,400 to 1,650 times real time, in the reference
 README's terms (seconds of the Z80's 3,579,545 Hz clock per second of wall time), on a shared,

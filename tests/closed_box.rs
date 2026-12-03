@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! Rung 3 under `cargo test`: the 51 streams of sn76489-python's `validation/closed_box.py`,
-//! on each of the four parts (`tests/closed_box/*.txt`, written by
+//! on each of the five parts (`tests/closed_box/*.txt`, written by
 //! scripts/export_closed_box.py), replayed through this core. Each trace must have the SHA-256
 //! of sn76489-python's trace of the same script (`tests/closed_box/traces.sha256`, written by
 //! scripts/lockstep_ref.py under PyPy at the pin). scripts/rung3.sh compares the traces
@@ -35,5 +35,5 @@ fn closed_box_streams_match_the_reference_traces() {
         same + differ.len()
     );
     assert!(differ.is_empty(), "differ: {differ:?}");
-    assert_eq!(same, 204);
+    assert_eq!(same, 255);
 }

@@ -60,3 +60,16 @@ fn an_unknown_part_name_is_refused() {
         .replace("Sega VDP PSG", "Sega VDP PSX");
     assert!(serde_json::from_str::<SN76489>(&saved).is_err());
 }
+
+#[test]
+fn a_save_from_before_clocks_per_tick_reads_back_with_16() {
+    // Saves written before the TMS9919 row (sn76489-python 7354593) have no
+    // `clocks_per_tick`; every part then divided by 16.
+    let chip = SN76489::default();
+    let saved = serde_json::to_string(&chip)
+        .unwrap()
+        .replace("\"clocks_per_tick\":16,", "");
+    assert!(!saved.contains("clocks_per_tick"));
+    let restored: SN76489 = serde_json::from_str(&saved).unwrap();
+    assert_eq!(restored, chip);
+}

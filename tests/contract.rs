@@ -4,7 +4,7 @@
 //! Not a judge of the chip: these keep the core usable by sms-python and
 //! megadrive-python as api.md describes it.
 //!
-//! A transcription of sn76489-python's `tests/test_contract.py` at f8157f4. Parametrized
+//! A transcription of sn76489-python's `tests/test_contract.py` at 7354593. Parametrized
 //! tests are loops. Where a test is about Python itself, the Rust counterpart is said at
 //! the test; `test_an_instance_stays_under_pypys_eighty_attributes` has none (PyPy's limit
 //! on attributes does not exist for a Rust struct) and is left out.
@@ -13,7 +13,8 @@ mod common;
 
 use common::{write_tone, write_volume, Rng, ALL, SEGA_PARTS};
 use sn76489::{
-    PSGVariant, CLOCKS_PER_SAMPLE, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, YM7101_PSG,
+    PSGVariant, CLOCKS_PER_SAMPLE, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, SN94624,
+    TMS9919, YM7101_PSG,
 };
 
 /// (input clocks to run first, port, byte); port 1 is the stereo register.
@@ -41,9 +42,16 @@ fn play(psg: &mut SN76489, stream: &[(u64, u32, u32)]) {
 
 #[test]
 fn test_the_names_api_md_lists_are_the_public_surface() {
-    // api.md: the import block. In Rust the `use` above is the check: each of the seven
+    // api.md: the import block. In Rust the `use` above is the check: each of the nine
     // names must exist for this file to build.
-    let _: [PSGVariant; 4] = [SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG];
+    let _: [PSGVariant; 6] = [
+        SN76489AN,
+        SEGA_VDP_PSG,
+        GAME_GEAR_PSG,
+        YM7101_PSG,
+        TMS9919,
+        SN94624,
+    ];
     let _ = SN76489::new;
     assert_eq!(CLOCKS_PER_SAMPLE, 16); // spec 4.1, 4.3
 }

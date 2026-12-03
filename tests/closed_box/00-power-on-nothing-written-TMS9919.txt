@@ -1,0 +1,4 @@
+variant TMS9919
+new 0
+run 64000
+take

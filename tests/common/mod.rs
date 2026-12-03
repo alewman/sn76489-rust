@@ -4,7 +4,7 @@
 //! The tests look at what `take_samples()` returns wherever they can, and at state
 //! fields only where the statement under test is about a register.
 //!
-//! A transcription of sn76489-python's `tests/helpers.py` at f8157f4. Each test file uses
+//! A transcription of sn76489-python's `tests/helpers.py` at 7354593. Each test file uses
 //! some of these, so the rest are allowed to go unused there. Added for Rust: `Rng`,
 //! Python's `random.Random` (so the tests' random streams are the reference's own), `find`
 //! (Python's `bytes.find`) and `reference_dir`.
@@ -13,9 +13,7 @@
 use std::path::PathBuf;
 
 use sha2::{Digest, Sha256};
-use sn76489::{
-    PSGVariant, CLOCKS_PER_SAMPLE, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, YM7101_PSG,
-};
+use sn76489::{PSGVariant, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, YM7101_PSG};
 
 /// The reference's git-ignored `reference/` directory, holding fetched captures, when it
 /// is on this machine: `$SN76489_REFERENCE`, else `external/sn76489-python/reference`, else
@@ -40,7 +38,7 @@ pub const ALL: [PSGVariant; 4] = [SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101
 
 /// Run `ticks` ticks and return the left level after each.
 pub fn left(psg: &mut SN76489, ticks: u64) -> Vec<f64> {
-    psg.run(ticks * CLOCKS_PER_SAMPLE);
+    psg.run(ticks * psg.variant.clocks_per_tick);
     psg.take_samples().into_iter().map(|pair| pair.0).collect()
 }
 

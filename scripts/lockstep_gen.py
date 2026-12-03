@@ -5,11 +5,11 @@ scripts/lockstep_ref.py (sn76489-python) and examples/sn76489-trace.rs (this cor
 
     python3 scripts/lockstep_gen.py OUT_DIR [--count 64] [--seed 1] [--steps 400]
 
-``--count`` scripts per part (the four parts), each about ``--steps`` operations; a quarter of
+``--count`` scripts per part (the five parts), each about ``--steps`` operations; a quarter of
 them also replace fields of the part first, as a board's ``dataclasses.replace`` would. The
 scripted ones are added once per part. Script lines:
 
-    variant NAME                 SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG or YM7101_PSG
+    variant NAME                 SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG or TMS9919
     field NAME VALUE ...         replace a field (volume_table: sixteen f64s as 16-hex-digit bits)
     new SILENT                   construct the chip (silent_start 0 or 1); after the fields
     run N | w V | s V | t V      run(N), write(V), write_stereo(V), write_test(V)
@@ -24,7 +24,7 @@ import random
 import struct
 from pathlib import Path
 
-PARTS = ("SN76489AN", "SEGA_VDP_PSG", "GAME_GEAR_PSG", "YM7101_PSG")
+PARTS = ("SN76489AN", "SEGA_VDP_PSG", "GAME_GEAR_PSG", "YM7101_PSG", "TMS9919")
 
 
 def bits(x: float) -> str:
@@ -178,6 +178,11 @@ def main() -> int:
             script = Script(rng, part)
             if index % 4 == 3:
                 script.fields()
+                # clocks_per_tick (sn76489-python 7354593) from a stream of its own, so the
+                # scripts written before it existed stay as they were.
+                extra = random.Random(f"{args.seed}-{part}-{index}-clocks_per_tick")
+                if extra.random() < 0.5:
+                    script.emit(f"field clocks_per_tick {extra.choice([1, 2, 3, 8, 16, 17])}")
             script.emit(f"new {1 if rng.random() < 0.3 else 0}")
             script.random_ops(args.steps)
             (args.out_dir / f"random-{part}-{index:03d}.txt").write_text("\n".join(script.lines) + "\n")

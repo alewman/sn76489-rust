@@ -1,0 +1,16 @@
+variant TMS9919
+new 0
+run 8
+w 240
+run 14400
+w 228
+run 14400
+w 228
+run 14400
+w 228
+run 14400
+w 229
+run 14400
+w 229
+run 28800
+take

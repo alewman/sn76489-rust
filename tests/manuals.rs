@@ -13,7 +13,7 @@
 //! These prove the model does what TI and Sega told programmers the chip does. They
 //! do not reach what the manuals leave out, which is most of what is contested.
 //!
-//! A transcription of sn76489-python's `tests/test_manuals.py` at f8157f4. Parametrized
+//! A transcription of sn76489-python's `tests/test_manuals.py` at 7354593. Parametrized
 //! tests are loops. `pytest.approx(x, abs=1e-9)` is written out as `abs() <= 1e-9`, and
 //! `approx(rel=1e-12)` as a relative bound (pytest also allows 1e-12 absolute; neither
 //! case comes near it).

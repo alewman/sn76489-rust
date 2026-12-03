@@ -10,12 +10,13 @@
 //! What differs between the four parts is data on [`PSGVariant`] (`variants.rs`). Nothing
 //! here asks which variant it is running.
 //!
-//! The chip divides its input clock by 16 (spec 4.1). One *tick* is 16 input clocks,
-//! and nothing inside the chip changes between ticks, so the core produces one output
-//! level per tick (spec 4.3, a choice that follows). Filtering, resampling, a
+//! The chip divides its input clock by 16 (spec 4.1; by 2 on the TMS9919, spec
+//! section 16: the variant's `clocks_per_tick`). One *tick* is that many input
+//! clocks, and nothing inside the chip changes between ticks, so the core produces
+//! one output level per tick (spec 4.3, a choice that follows). Filtering, resampling, a
 //! console's sag and a mono speaker are the board's (spec 7.7, 9.3).
 //!
-//! A transcription of sn76489-python's `src/sn76489_python/chip.py` at f8157f4: same names,
+//! A transcription of sn76489-python's `src/sn76489_python/chip.py` at 7354593: same names,
 //! same order, same comments. Where Rust forced a difference:
 //!
 //! - State is `pub` fields of fixed-size arrays and integers where Python has attributes and
@@ -34,15 +35,15 @@
 //!   four channels are written out; the sums are added in the same order, so every level is the
 //!   same `f64`.
 //!
+//! - `CLOCKS_PER_SAMPLE` now lives in `variants.rs`, as in Python; Python's `__all__` re-export
+//!   of it from `chip.py` is a `pub use` here.
+//!
 //! Save states (not in sn76489-python, whose boards walk the attributes): with the `serde`
 //! feature `SN76489` is `Serialize`/`Deserialize`, every field included (the variant with all
 //! its fields and its part's name).
 
+pub use crate::variants::CLOCKS_PER_SAMPLE;
 use crate::variants::{PSGVariant, SEGA_VDP_PSG};
-
-/// Input clocks per tick and per output level: the chip's divide-by-16 (spec 4.1,
-/// documented: TI's data sheet, "decremented at a N/16 rate").
-pub const CLOCKS_PER_SAMPLE: u64 = 16;
 
 /// What `write_test` returns on a part without the Mega Drive's test register: Python's
 /// `AttributeError`, with its message.
@@ -160,7 +161,7 @@ impl SN76489 {
 
     /// One byte to the chip's only port (spec section 3).
     ///
-    /// A write takes effect at once, at whatever point of the 16-clock tick it
+    /// A write takes effect at once, at whatever point of the tick it
     /// arrives; the next level produced shows it. When within the tick a real
     /// write lands is unknown (spec 3.9, U9): CHOICE.
     pub fn write(&mut self, value: u32) {
@@ -236,8 +237,8 @@ impl SN76489 {
     #[allow(clippy::implicit_saturating_sub)]
     pub fn run(&mut self, clocks: u64) {
         let total = self.clock_remainder + clocks;
-        let ticks = total / CLOCKS_PER_SAMPLE;
-        self.clock_remainder = total % CLOCKS_PER_SAMPLE;
+        let ticks = total / self.variant.clocks_per_tick;
+        self.clock_remainder = total % self.variant.clocks_per_tick;
         if ticks == 0 {
             return;
         }

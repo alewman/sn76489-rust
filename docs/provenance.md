@@ -8,8 +8,8 @@ No third-party source was opened to write this file.
 
 | Part | Source | Licence | Verdict |
 | --- | --- | --- | --- |
-| `src/` (`chip.rs`, `variants.rs`, `lib.rs`) | transcribed from sn76489-python alone, at `f8157f4` (now `3c5d703` after the core's 2026-11-22 history rewrite, the same code); docs/status.md "How it was made" | MIT (the family's own work) | **clean** |
-| Facts the comments attribute to MAME ("a medium volume tone", the Sega part's noise notes), to Maxim's SMS Power page and to TI's and Sega's manuals | restated through the reference, each tagged PROVISIONAL or with its document | documents; MAME as a description, no code | **clean** |
+| `src/` (`chip.rs`, `variants.rs`, `lib.rs`) | transcribed from sn76489-python alone, at `f8157f4` (now `3c5d703` after the core's 2026-11-22 history rewrite, the same code); the TMS9919 (SN94624) row carried from `7354593` on 2026-12-03 (`fc093de`'s code, `7354593` docs only); docs/status.md "How it was made" | MIT (the family's own work) | **clean** |
+| Facts the comments attribute to MAME ("a medium volume tone", the Sega part's noise notes, the SN94624 "lacks the /8 divider"), to Maxim's SMS Power page, to TI's and Sega's manuals and to TI's TI-99/4A schematic and GPL Programmer's Guide | restated through the reference, each tagged PROVISIONAL or with its document | documents; MAME as a description, no code | **clean** |
 | `tests/closed_box/*.txt` | the reference's `validation/closed_box.py` stream table, written out by `scripts/export_closed_box.py` as lockstep scripts (writes and run lengths only); the Nuked-PSG model it once fed was never built or run here | MIT (our own stream definitions) | **clean** |
 | `tests/`, `scripts/`, `examples/` | the reference's tests transcribed; the ladder's drivers | MIT | **clean** |
 

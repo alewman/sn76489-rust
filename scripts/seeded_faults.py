@@ -5,11 +5,11 @@ ladder catches every break.
 
     python3 scripts/seeded_faults.py [--jobs 4] [NAME ...]
 
-The faults are sn76489-python's 22 (its ``validation/faults.py`` at f8157f4), each the same rule
+The faults are sn76489-python's 27 (its ``validation/faults.py`` at 7354593), each the same rule
 broken the same way in ``src/``. Each is applied to a copy of the repository under
 ``external/faults/<name>/`` (the working tree is never touched) and judged by every rung:
 
-- rung 1: ``cargo test`` of the five transcribed test files (each file's verdict is kept, as
+- rung 1: ``cargo test`` of the six transcribed test files (each file's verdict is kept, as
   the reference's faults.py keeps its test files');
 - rung 2: the lockstep scripts against the reference's traces already written by
   ``scripts/rung2.sh`` with its defaults (run it first; the reference must be fetched);
@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUNG1 = ("contract", "capture", "manuals", "community", "provisional")
+RUNG1 = ("contract", "capture", "manuals", "community", "provisional", "tms9919")
 
 VOLUME_TABLE = """    1.0,
     0.7943282347242815,
@@ -70,7 +70,7 @@ FAULTS = [
     ("discrete chip: tone value 0 as on Sega's", "variants.rs", "tone_zero_period: 1024,", "tone_zero_period: 1,", False),
     ("register 3 latched at power-on", "variants.rs", "power_on_latch: 0,", "power_on_latch: 3,", False),
     ("no reset of the shift register on a noise write", "chip.rs", "            self.lfsr = 1 << (self.variant.lfsr_bits - 1);\n", "", False),
-    ("divide by 8 instead of 16", "chip.rs", "pub const CLOCKS_PER_SAMPLE: u64 = 16;", "pub const CLOCKS_PER_SAMPLE: u64 = 8;", False),
+    ("divide by 8 instead of 16", "variants.rs", "pub const CLOCKS_PER_SAMPLE: u64 = 16;", "pub const CLOCKS_PER_SAMPLE: u64 = 8;", False),
     ("tone period one tick long", "chip.rs", "counter0 = period0;\n", "counter0 = period0 + 1;\n", False),
     ("fixed noise rates halved", "chip.rs", "let noise_period = 0x10 << rate;", "let noise_period = 0x20 << rate;", False),
     ("noise at rate 3 shifts on both edges", "chip.rs", "shift = follows_tone && output2 == shift_level;", "shift = follows_tone;", False),
@@ -82,6 +82,11 @@ FAULTS = [
     ("a new tone value restarts the count", "chip.rs", TONE_DATA, TONE_DATA + "            self.counters[channel] = 0;\n", False),
     ("test override ignored", "chip.rs", "let overridden = self.test & 1;", "let overridden = 0;", False),
     ("noise divider not kept between runs", "chip.rs", "        self.noise_counter = noise_counter;\n", "", False),
+    ("TMS9919: divide by 16 as the discrete chip", "variants.rs", "    clocks_per_tick: 2,", "    clocks_per_tick: 16,", False),
+    ("TMS9919: divide by 4", "variants.rs", "    clocks_per_tick: 2,", "    clocks_per_tick: 4,", False),
+    ("TMS9919: READY the discrete chip's 32 clocks", "variants.rs", "    ready_clocks: 4,\n    ..SN76489AN", "    ready_clocks: 32,\n    ..SN76489AN", False),
+    ("TMS9919: Sega's noise taps", "variants.rs", "    ready_clocks: 4,\n    ..SN76489AN", "    ready_clocks: 4,\n    white_noise_taps: 0x0009,\n    ..SN76489AN", False),
+    ("the core ignores the variant's prescaler", "chip.rs", "self.variant.clocks_per_tick", "CLOCKS_PER_SAMPLE", True),
 ]  # fmt: skip
 
 

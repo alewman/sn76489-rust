@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Rung 3's streams: the 51 streams of sn76489-python's ``validation/closed_box.py``
-(its ``streams()``), written as lockstep scripts for each of the four parts.
+(its ``streams()``), written as lockstep scripts for each of the five parts.
 
     PYTHONPATH=REFERENCE/src python3 scripts/export_closed_box.py REFERENCE OUT_DIR
 
@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-PARTS = ("SN76489AN", "SEGA_VDP_PSG", "GAME_GEAR_PSG", "YM7101_PSG")
+PARTS = ("SN76489AN", "SEGA_VDP_PSG", "GAME_GEAR_PSG", "YM7101_PSG", "TMS9919")
 
 
 def slug(name: str) -> str:

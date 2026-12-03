@@ -6,7 +6,7 @@
 //! measurement changes one value) or a CHOICE (nothing speaks to it). If a recording
 //! overturns one, the test changes with the value.
 //!
-//! A transcription of sn76489-python's `tests/test_provisional.py` at f8157f4.
+//! A transcription of sn76489-python's `tests/test_provisional.py` at 7354593.
 //! Parametrized tests are loops; `dataclasses.replace(variant, f=x)` is
 //! `PSGVariant { f: x, ..variant }`.
 

@@ -12,7 +12,7 @@
 //! nothing of Sega's parts, and the capture fixes neither the polarity (U5) nor the
 //! alignment after a noise write (U7): both are stated below as found, not proved.
 //!
-//! A transcription of sn76489-python's `tests/test_capture.py` at f8157f4. Where Python's
+//! A transcription of sn76489-python's `tests/test_capture.py` at 7354593. Where Python's
 //! pytest skips (a file not on this machine), the Rust test prints why and returns. The
 //! SMS Power wiki's two files are zip archives of one deflated member each; Python opens
 //! them with `zipfile`, here a few lines read the local header and `flate2` inflates.

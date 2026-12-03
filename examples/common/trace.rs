@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use sn76489::{PSGVariant, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, YM7101_PSG};
+use sn76489::{PSGVariant, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, TMS9919, YM7101_PSG};
 
 fn h(x: f64) -> String {
     format!("{:016x}", x.to_bits())
@@ -61,6 +61,7 @@ fn part(name: &str) -> PSGVariant {
         "SEGA_VDP_PSG" => SEGA_VDP_PSG,
         "GAME_GEAR_PSG" => GAME_GEAR_PSG,
         "YM7101_PSG" => YM7101_PSG,
+        "TMS9919" => TMS9919,
         _ => panic!("unknown part {name}"),
     }
 }
@@ -97,6 +98,7 @@ pub fn trace(text: &str) -> String {
                 "power_on_latch" => variant.power_on_latch = value(),
                 "noise_shift_level" => variant.noise_shift_level = value(),
                 "ready_clocks" => variant.ready_clocks = value(),
+                "clocks_per_tick" => variant.clocks_per_tick = dec(1),
                 other => panic!("unknown field {other}"),
             }
             continue;

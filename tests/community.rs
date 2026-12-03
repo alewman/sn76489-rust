@@ -10,7 +10,7 @@
 //!
 //! Passing these proves agreement with that account. It does not prove the account.
 //!
-//! A transcription of sn76489-python's `tests/test_community.py` at f8157f4. Parametrized
+//! A transcription of sn76489-python's `tests/test_community.py` at 7354593. Parametrized
 //! tests are loops; Python's `set(levels) == {x}` is "not empty and every level is x".
 //! The binary literals keep Python's grouping, which follows a byte's fields (latch bit,
 //! register, type, data), hence the allowed lint.

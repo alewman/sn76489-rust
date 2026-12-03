@@ -62,7 +62,7 @@ def take(psg: SN76489) -> str:
 
 INT_FIELDS = {
     "lfsr_bits", "white_noise_taps", "tone_zero_period", "power_on_attenuation",
-    "power_on_latch", "noise_shift_level", "ready_clocks",
+    "power_on_latch", "noise_shift_level", "ready_clocks", "clocks_per_tick",
 }  # fmt: skip
 BOOL_FIELDS = {"stereo", "data_byte_reaches_all_registers", "test_override"}
 
