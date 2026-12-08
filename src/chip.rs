@@ -454,7 +454,7 @@ impl SN76489 {
     /// The reference's `load_state`: a state of another part is refused before anything
     /// changes; the levels not yet taken are dropped.
     pub fn load_state(&mut self, s: &PsgState) -> Result<(), String> {
-        if s.variant != self.variant.name {
+        if self.variant.name != s.variant {
             return Err(format!(
                 "PSG state of {:?}, not {}",
                 s.variant, self.variant.name
