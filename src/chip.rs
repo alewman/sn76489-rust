@@ -386,3 +386,93 @@ impl SN76489 {
         std::mem::take(&mut self.samples)
     }
 }
+
+// -- save states: sn76489-python's save_state / load_state (78ec1bf) --------------------------
+
+/// The reference's `SN76489.STATE_VERSION`.
+pub const STATE_VERSION: i64 = 1;
+
+/// The names the reference's `save_state` writes after `"version"` and `"variant"`, in order
+/// (its `SN76489.STATE`).
+pub const STATE_FIELDS: [&str; 12] = [
+    "tone",
+    "noise",
+    "volume",
+    "stereo",
+    "latched",
+    "counters",
+    "outputs",
+    "noise_counter",
+    "noise_input",
+    "lfsr",
+    "test",
+    "clock_remainder",
+];
+
+/// The reference's `save_state` value as a typed record: the part's name, then every field of
+/// `STATE` in its order. A host turns it into its own format (colecovision-rust's `state.rs`
+/// writes the reference's dict byte for byte). Not in it: the variant's data (configuration)
+/// and `samples` (the host's buffer). Separate from the `serde` feature's whole-struct form,
+/// which megadrive-rust's states use and which this leaves unchanged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PsgState {
+    pub variant: String,
+    pub tone: [u32; 3],
+    pub noise: u32,
+    pub volume: [u32; 4],
+    pub stereo: u32,
+    pub latched: u32,
+    pub counters: [u32; 3],
+    pub outputs: [u32; 3],
+    pub noise_counter: u32,
+    pub noise_input: u32,
+    pub lfsr: u32,
+    pub test: u32,
+    pub clock_remainder: u64,
+}
+
+impl SN76489 {
+    /// The reference's `save_state`.
+    pub fn save_state(&self) -> PsgState {
+        PsgState {
+            variant: self.variant.name.to_string(),
+            tone: self.tone,
+            noise: self.noise,
+            volume: self.volume,
+            stereo: self.stereo,
+            latched: self.latched,
+            counters: self.counters,
+            outputs: self.outputs,
+            noise_counter: self.noise_counter,
+            noise_input: self.noise_input,
+            lfsr: self.lfsr,
+            test: self.test,
+            clock_remainder: self.clock_remainder,
+        }
+    }
+
+    /// The reference's `load_state`: a state of another part is refused before anything
+    /// changes; the levels not yet taken are dropped.
+    pub fn load_state(&mut self, s: &PsgState) -> Result<(), String> {
+        if s.variant != self.variant.name {
+            return Err(format!(
+                "PSG state of {:?}, not {}",
+                s.variant, self.variant.name
+            ));
+        }
+        self.tone = s.tone;
+        self.noise = s.noise;
+        self.volume = s.volume;
+        self.stereo = s.stereo;
+        self.latched = s.latched;
+        self.counters = s.counters;
+        self.outputs = s.outputs;
+        self.noise_counter = s.noise_counter;
+        self.noise_input = s.noise_input;
+        self.lfsr = s.lfsr;
+        self.test = s.test;
+        self.clock_remainder = s.clock_remainder;
+        self.samples.clear();
+        Ok(())
+    }
+}

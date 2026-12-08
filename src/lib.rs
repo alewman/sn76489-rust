@@ -14,7 +14,7 @@
 mod chip;
 mod variants;
 
-pub use chip::{NoTestRegister, CLOCKS_PER_SAMPLE, SN76489};
+pub use chip::{NoTestRegister, PsgState, CLOCKS_PER_SAMPLE, SN76489, STATE_FIELDS, STATE_VERSION};
 pub use variants::{
     variant, PSGVariant, GAME_GEAR_PSG, IDEAL_VOLUME_TABLE, SEGA_VDP_PSG, SN76489AN, SN94624,
     TMS9919, VARIANTS, YM7101_PSG,
