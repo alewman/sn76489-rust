@@ -20,7 +20,7 @@ fn stream(seed: u32, count: usize) -> Vec<(u64, u8, u32)> {
                 _ => 0,
             };
             let value = if port == 0 && x % 7 == 0 {
-                0xE0 | (x >> 8) % 8
+                0xE0 | ((x >> 8) % 8)
             } else {
                 x >> 9
             };
