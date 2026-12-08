@@ -191,6 +191,14 @@ bytes as before the TMS9919 row (checked 2026-12-03: the JSON of 200 writes on e
 older parts identical to the build at `069f40c`; megadrive-rust and megadrive-rust-fast, which
 write the PSG with bincode in their save states, build against it unchanged). A board that
 replaces `clocks_per_tick` must replace it again after loading.
+
+Save states as the reference writes them (2026-12-07, sn76489-python `78ec1bf`):
+`psg.save_state() -> PsgState` (the part's name, then `STATE_FIELDS` in order, the reference's
+`save_state` value as a record) and `psg.load_state(&PsgState) -> Result` (another part
+refused before anything changes; the levels not yet taken dropped). `tests/psg_state.rs`: on
+every part a chip saved part way and loaded into a fresh one goes on level for level.
+colecovision-rust encodes `PsgState` as the reference's dict, and its state rung shows the
+bytes equal to colecovision-python's on 44 cases. The `serde` form above is unchanged.
 `variant.clocks_per_tick: u64` is the input clocks per tick: 16, or 2 on the TMS9919.
 `variant.ready_clocks` is 32 on the discrete chip, 4 on the TMS9919 (PROVISIONAL, D14) and 0
 on Sega's parts; the core does nothing with it.
