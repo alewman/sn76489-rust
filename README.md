@@ -1,5 +1,9 @@
 # sn76489-rust
 
+> **Lineage:** sn76489-python → **sn76489-rust** · boards: megadrive-rust, megadrive-rust-fast ·
+> fixes start in sn76489-python and flow down by merges ·
+> [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
+
 The SN76489 programmable sound generator and its Sega relatives (the discrete TI part of the
 SG-1000 and SC-3000, the Master System's VDP PSG, the Game Gear's with its stereo register, the
 Mega Drive's YM7101 PSG with its test bits) and the TI-99/4A's TMS9919 (SN94624), transcribed
