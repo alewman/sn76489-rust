@@ -217,6 +217,19 @@ older parts identical to the build at `069f40c`; megadrive-rust and megadrive-ru
 write the PSG with bincode in their save states, build against it unchanged). A board that
 replaces `clocks_per_tick` must replace it again after loading.
 
+From the README until 2026-12-22 (moved here whole when it was shortened): The five parts are
+`PSGVariant` values: `SN76489AN`, `SEGA_VDP_PSG`, `GAME_GEAR_PSG`, `YM7101_PSG` and `TMS9919`
+(also named `SN94624`), which divides its input clock by 2, not 16 (`clocks_per_tick`; a pair
+per 2 clocks of the TI-99/4A's 447 kHz GROMCLK). A board replaces a field with struct update
+syntax, for example a measured volume curve:
+`SN76489::new(PSGVariant { volume_table: measured, ..SEGA_VDP_PSG })`.
+**Save states: the `serde` feature.** With `features = ["serde"]` the whole `SN76489` is
+`Serialize`/`Deserialize` (every field; the variant with all its fields and its part's name).
+sn76489-python's boards walk its attributes instead; this is the Rust crate's own. Without the
+feature the core has no dependencies. `tests/closed_box/` holds rung 3's scripts (the
+reference's own streams, written by `scripts/export_closed_box.py`) and the SHA-256 of
+sn76489-python's trace of each, so `cargo test` replays rung 3 without Python.
+
 Save states as the reference writes them (2026-12-07, sn76489-python `78ec1bf`):
 `psg.save_state() -> PsgState` (the part's name, then `STATE_FIELDS` in order, the reference's
 `save_state` value as a record) and `psg.load_state(&PsgState) -> Result` (another part
