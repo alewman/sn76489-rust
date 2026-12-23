@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Provenance
 
 Where this crate's code came from, and the licence of each source. Written 2026-11-25 by the
@@ -26,3 +27,12 @@ What the reference rests on is recorded with its chain in sn76489-python's
   Nuked-PSG (named as the reference's closed box, not used here). No GPL or LGPL code, no quoted
   fragment of one, no function or variable name taken from one.
 - History: every commit by the family's handle; no third-party file was ever committed.
+
+## Notes since the audit
+
+- **2026-12-22** (a documentation pass; no code, test or script changed). The table above stops
+  at the TMS9919 row. Since then `save_state` and `load_state` were added to `src/chip.rs`, with
+  `tests/psg_state.rs` (commits `070d380` and `0311253`, 2026-12-07). By their commit messages
+  and docs/status.md their source is sn76489-python `78ec1bf` alone, the family's own MIT work;
+  this note records that from the history and is not a new audit. No third-party source was
+  opened for the pass. The README's history of the restart and its credits were kept in full.
