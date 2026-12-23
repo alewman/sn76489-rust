@@ -5,7 +5,7 @@
 //! source: its `docs/restart.md` has the rules. The names below are the whole public surface
 //! (its `docs/api.md`; the Rust spelling is in this crate's `docs/status.md`).
 //!
-//! A transcription of sn76489-python's `src/sn76489_python/__init__.py` at 7354593.
+//! A transcription of sn76489-python's `src/sn76489_python/__init__.py` at 78ec1bf.
 //! Besides the reference's nine names this crate exports `NoTestRegister` (the error that
 //! stands for Python's `AttributeError` from `write_test`), `IDEAL_VOLUME_TABLE`, and
 //! `VARIANTS` with `variant(name)` (the parts by name, for the ladder's tools and the

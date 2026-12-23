@@ -4,7 +4,7 @@
 //! Not a judge of the chip: these keep the core usable by sms-python and
 //! megadrive-python as api.md describes it.
 //!
-//! A transcription of sn76489-python's `tests/test_contract.py` at 7354593. Parametrized
+//! A transcription of sn76489-python's `tests/test_contract.py` at 78ec1bf. Parametrized
 //! tests are loops. Where a test is about Python itself, the Rust counterpart is said at
 //! the test; `test_an_instance_stays_under_pypys_eighty_attributes` has none (PyPy's limit
 //! on attributes does not exist for a Rust struct) and is left out.

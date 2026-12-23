@@ -37,10 +37,7 @@ and is not on crates.io; depend on it by git revision or path.
 **Not known.** This repository adds no evidence about the real chip. Every check below
 compares it with sn76489-python or runs that project's tests, and the reference says of itself
 that only one of its checks comes from a real chip and that no recording of any Sega console
-is in hand. One gap is this crate's own: the reference's save states were carried on
-2026-12-07 without moving the commit this crate is compared against, so they have 2 tests
-here, not the reference's 44, and its 14 save-state faults are not among the 27 put in here.
-
+is in hand.
 ## A short example
 
 ```toml
@@ -94,20 +91,19 @@ each number, with no tolerance. They do not show that either matches the chip or
 
 | Rung | What runs | Passing shows |
 | --- | --- | --- |
-| 1 | The reference's tests of the chip, rewritten in Rust: 74 functions for its 246 cases | 74 of 74: the same documents, capture and decisions judge this code as judge the Python |
-| 2 | 355 scripts of writes and runs, random and hand-written, over the five parts, through both cores side by side | 355 of 355: every level and every field of state after every call are identical |
-| 3 | The 51 write sequences of the reference's validation, on each of the five parts, through both cores | 255 of 255 identical |
-| 4 | The reference's first 27 faults, put into this code one at a time | 27 of 27 caught, which shows the rungs can fail |
+| 1 | The reference's tests of the chip, rewritten in Rust: 79 functions for its 290 cases | 79 of 79: the same documents, capture and decisions judge this code as judge the Python |
+| 2 | 435 scripts of writes, runs, saves and loads, random and hand-written, over the five parts, through both cores side by side | 435 of 435: every level, every field of state after every call and every saved state are identical |
+| 3 | The 51 write sequences of the reference's validation, on each of the five parts, through both cores; and again with a save and a load after every run | 255 of 255 identical, both times |
+| 4 | 40 of the reference's 41 faults (the other cannot be written in Rust) and 2 of this crate's own, put into this code one at a time | 42 of 42 caught, which shows the rungs can fail |
 
-Rungs 1 to 3 and `cargo test --release --features serde` (83 tests) were run at `f9d4703` on
-2026-12-22. Rung 4 was last run on 2026-12-03, before the save states were added to `src/`.
+All four and `cargo test --release --features serde` (86 tests) were run on 2026-12-22.
 [docs/status.md](docs/status.md) has every command, count, commit and date.
 
 ```console
 cargo test --release    # rung 1, and rung 3 against stored checksums: seconds
 scripts/fetch_sn76489python.sh https://github.com/alewman/sn76489-python  # into external/
 scripts/rung1.sh && scripts/rung2.sh && scripts/rung3.sh  # about a minute; PyPy or Python 3
-scripts/rung4.sh        # the 27 faults
+scripts/rung4.sh        # the 42 faults
 ```
 
 Speed, for scale: about 1,400 to 1,650 seconds of the chip's clock per second on a loaded,
@@ -119,9 +115,8 @@ This is one of a family of emulators that keeps versions of each part. The Pytho
 specification, where hardware behaviour is defined and corrected; the Rust one (this)
 transcribes it line by line and must match it at every tick. So a wrong behaviour found here
 is not fixed here: it is reported to sn76489-python with a way to reproduce it, fixed there,
-and carried down. This crate is compared against sn76489-python commit `7354593` and carries
-the save states of `78ec1bf`. The family's Mega Drive and ColecoVision machines in Rust (not
-public) build on it.
+and carried down. This crate is compared against sn76489-python commit `78ec1bf`.
+The family's Mega Drive and ColecoVision machines in Rust (not public) build on it.
 
 ## More to read
 

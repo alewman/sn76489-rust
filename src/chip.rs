@@ -16,7 +16,7 @@
 //! one output level per tick (spec 4.3, a choice that follows). Filtering, resampling, a
 //! console's sag and a mono speaker are the board's (spec 7.7, 9.3).
 //!
-//! A transcription of sn76489-python's `src/sn76489_python/chip.py` at 7354593: same names,
+//! A transcription of sn76489-python's `src/sn76489_python/chip.py` at 78ec1bf: same names,
 //! same order, same comments. Where Rust forced a difference:
 //!
 //! - State is `pub` fields of fixed-size arrays and integers where Python has attributes and
@@ -38,9 +38,14 @@
 //! - `CLOCKS_PER_SAMPLE` now lives in `variants.rs`, as in Python; Python's `__all__` re-export
 //!   of it from `chip.py` is a `pub use` here.
 //!
-//! Save states (not in sn76489-python, whose boards walk the attributes): with the `serde`
-//! feature `SN76489` is `Serialize`/`Deserialize`, every field included (the variant with all
-//! its fields and its part's name).
+//! - `save_state` returns a typed record, `PsgState`, where Python returns a dict, so what
+//!   Python's `load_state` refuses for its shape (another version, a missing or extra field, a
+//!   list of the wrong length, something not an integer) cannot be built here; another part's
+//!   state is refused as there. The refusal's message quotes the name with Rust's `{:?}`.
+//!
+//! Also here, and not in sn76489-python: with the `serde` feature `SN76489` is
+//! `Serialize`/`Deserialize`, every field included (the variant with all its fields and its
+//! part's name).
 
 pub use crate::variants::CLOCKS_PER_SAMPLE;
 use crate::variants::{PSGVariant, SEGA_VDP_PSG};

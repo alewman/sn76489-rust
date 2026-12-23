@@ -36,3 +36,6 @@ What the reference rests on is recorded with its chain in sn76489-python's
   and docs/status.md their source is sn76489-python `78ec1bf` alone, the family's own MIT work;
   this note records that from the history and is not a new audit. No third-party source was
   opened for the pass. The README's history of the restart and its credits were kept in full.
+- **2026-12-22** (the pin moved to `78ec1bf`). `tests/psg_state.rs` became `tests/state.rs`, a
+  transcription of the reference's `tests/test_state.py`, and the reference's save-state faults
+  joined `scripts/seeded_faults.py`: sn76489-python's own MIT work, nothing else opened.

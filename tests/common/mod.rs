@@ -4,7 +4,7 @@
 //! The tests look at what `take_samples()` returns wherever they can, and at state
 //! fields only where the statement under test is about a register.
 //!
-//! A transcription of sn76489-python's `tests/helpers.py` at 7354593. Each test file uses
+//! A transcription of sn76489-python's `tests/helpers.py` at 78ec1bf. Each test file uses
 //! some of these, so the rest are allowed to go unused there. Added for Rust: `Rng`,
 //! Python's `random.Random` (so the tests' random streams are the reference's own), `find`
 //! (Python's `bytes.find`) and `reference_dir`.

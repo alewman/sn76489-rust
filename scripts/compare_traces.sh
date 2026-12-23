@@ -16,7 +16,7 @@ for ref in "$REFDIR"/*.trace; do
         echo "DIFFERENT ${name%.trace}: $first"
     fi
 done
-stats=$(cat "$REFDIR"/*.trace | awk '$1=="take"{n+=$2} $1=="S"{s++} END{print n+0, s+0}')
-echo "$LABEL: $same of $total traces identical ($(echo "$stats" | cut -d' ' -f1) samples, $(echo "$stats" | cut -d' ' -f2) state lines)"
+stats=$(cat "$REFDIR"/*.trace | awk '$1=="take"{n+=$2} $1=="S"{s++} $1=="save"{v++} END{print n+0, s+0, v+0}')
+echo "$LABEL: $same of $total traces identical ($(echo "$stats" | cut -d' ' -f1) samples, $(echo "$stats" | cut -d' ' -f2) state lines, $(echo "$stats" | cut -d' ' -f3) saved states)"
 [ $status = 0 ] && echo "$LABEL: PASS" || echo "$LABEL: FAIL"
 exit $status

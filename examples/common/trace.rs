@@ -5,7 +5,10 @@
 
 use std::fmt::Write as _;
 
-use sn76489::{PSGVariant, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, TMS9919, YM7101_PSG};
+use sn76489::{
+    PSGVariant, PsgState, GAME_GEAR_PSG, SEGA_VDP_PSG, SN76489, SN76489AN, STATE_FIELDS,
+    STATE_VERSION, TMS9919, YM7101_PSG,
+};
 
 fn h(x: f64) -> String {
     format!("{:016x}", x.to_bits())
@@ -54,6 +57,29 @@ fn take(psg: &mut SN76489) -> String {
     out
 }
 
+/// The save state in the order Python's dict writes it.
+fn saved(state: &PsgState) -> String {
+    let values = [
+        ints(&state.tone),
+        state.noise.to_string(),
+        ints(&state.volume),
+        state.stereo.to_string(),
+        state.latched.to_string(),
+        ints(&state.counters),
+        ints(&state.outputs),
+        state.noise_counter.to_string(),
+        state.noise_input.to_string(),
+        state.lfsr.to_string(),
+        state.test.to_string(),
+        state.clock_remainder.to_string(),
+    ];
+    let mut out = format!("save version={STATE_VERSION} variant={}", state.variant);
+    for (name, value) in STATE_FIELDS.iter().zip(values) {
+        write!(out, " {name}={value}").unwrap();
+    }
+    out
+}
+
 /// The part by the name of its constant, as Python's `getattr(sn76489_python, name)`.
 fn part(name: &str) -> PSGVariant {
     match name {
@@ -66,9 +92,12 @@ fn part(name: &str) -> PSGVariant {
     }
 }
 
-/// The trace of one script (the lines scripts/lockstep_ref.py lists).
-pub fn trace(text: &str) -> String {
+/// The trace of one script (the lines scripts/lockstep_ref.py lists). With `saves`, after
+/// every `run` the levels are taken and traced, the chip is saved and the value traced, and a
+/// fresh chip that has loaded it goes on.
+pub fn trace(text: &str, saves: bool) -> String {
     let mut out = String::new();
+    let mut kept: Option<PsgState> = None;
     let lines: Vec<&str> = text.lines().collect();
     let mut variant = part(lines[0].split_whitespace().nth(1).unwrap());
     let mut psg: Option<SN76489> = None;
@@ -121,10 +150,40 @@ pub fn trace(text: &str) -> String {
                 out.push_str(&take(chip));
                 out.push('\n');
             }
+            "save" => {
+                let value = chip.save_state();
+                writeln!(out, "{}", saved(&value)).unwrap();
+                kept = Some(value);
+            }
+            "load" => chip.load_state(kept.as_ref().unwrap()).unwrap(),
+            "restore" => {
+                let mut fresh = SN76489::with_silent_start(variant, dec(0) != 0);
+                fresh.load_state(kept.as_ref().unwrap()).unwrap();
+                *chip = fresh;
+            }
+            "refuse" => {
+                let mut other = kept.clone().unwrap();
+                other.variant = part(args[0]).name.to_string();
+                out.push_str(match chip.load_state(&other) {
+                    Ok(()) => "load ok\n",
+                    Err(_) => "load refused\n",
+                });
+            }
             _ => panic!("unknown op {op:?}"),
         }
         out.push_str(&state(chip));
         out.push('\n');
+        if saves && op == "run" {
+            out.push_str(&take(chip));
+            out.push('\n');
+            let value = chip.save_state();
+            writeln!(out, "{}", saved(&value)).unwrap();
+            let mut fresh = SN76489::new(variant);
+            fresh.load_state(&value).unwrap();
+            *chip = fresh;
+            out.push_str(&state(chip));
+            out.push('\n');
+        }
     }
     out
 }
