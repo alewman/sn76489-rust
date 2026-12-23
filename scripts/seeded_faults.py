@@ -5,11 +5,13 @@ ladder catches every break.
 
     python3 scripts/seeded_faults.py [--jobs 4] [NAME ...]
 
-The faults are sn76489-python's 27 (its ``validation/faults.py`` at 7354593), each the same rule
-broken the same way in ``src/``. Each is applied to a copy of the repository under
+The faults are 40 of sn76489-python's 41 (its ``validation/faults.py`` at 78ec1bf), each the
+same rule broken the same way in ``src/``, and 2 of this crate's own in the save states. The one
+left out, "save states: a short list taken", cannot be written here: the state's lists are
+arrays of a fixed length. Each fault is applied to a copy of the repository under
 ``external/faults/<name>/`` (the working tree is never touched) and judged by every rung:
 
-- rung 1: ``cargo test`` of the six transcribed test files (each file's verdict is kept, as
+- rung 1: ``cargo test`` of the seven transcribed test files (each file's verdict is kept, as
   the reference's faults.py keeps its test files');
 - rung 2: the lockstep scripts against the reference's traces already written by
   ``scripts/rung2.sh`` with its defaults (run it first; the reference must be fetched);
@@ -32,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUNG1 = ("contract", "capture", "manuals", "community", "provisional", "tms9919")
+RUNG1 = ("contract", "capture", "manuals", "community", "provisional", "tms9919", "state")
 
 VOLUME_TABLE = """    1.0,
     0.7943282347242815,
@@ -87,6 +89,24 @@ FAULTS = [
     ("TMS9919: READY the discrete chip's 32 clocks", "variants.rs", "    ready_clocks: 4,\n    ..SN76489AN", "    ready_clocks: 32,\n    ..SN76489AN", False),
     ("TMS9919: Sega's noise taps", "variants.rs", "    ready_clocks: 4,\n    ..SN76489AN", "    ready_clocks: 4,\n    white_noise_taps: 0x0009,\n    ..SN76489AN", False),
     ("the core ignores the variant's prescaler", "chip.rs", "self.variant.clocks_per_tick", "CLOCKS_PER_SAMPLE", True),
+    ("save states: another part's state taken", "chip.rs", "if self.variant.name != s.variant {", "if false {", False),
+]  # fmt: skip
+
+# Each field of STATE left out of load_state in turn, as faults.py does it.
+STATE = (
+    "tone", "noise", "volume", "stereo", "latched", "counters", "outputs",
+    "noise_counter", "noise_input", "lfsr", "test", "clock_remainder",
+)  # fmt: skip
+FAULTS += [
+    (f"save states: {name} not loaded", "chip.rs", f"        self.{name} = s.{name};\n", "", False)
+    for name in STATE
+]
+
+# This crate's own: Python's save_state is one loop over STATE, here it is written out field by
+# field; and the levels not yet taken, which load_state drops.
+FAULTS += [
+    ("save states: outputs saved from counters", "chip.rs", "            outputs: self.outputs,", "            outputs: self.counters,", False),
+    ("save states: the levels not yet taken kept", "chip.rs", "        self.samples.clear();\n", "", False),
 ]  # fmt: skip
 
 
@@ -125,7 +145,7 @@ def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], li
         # build), so cargo could reuse an artifact built from another copy. Every source file
         # is therefore stamped now, while this copy holds the target directory alone.
         for path in copy.rglob("*"):
-            if path.is_file() and "traces" not in path.parts[len(copy.parts)]:
+            if path.is_file() and not path.parts[len(copy.parts)].startswith("traces"):
                 os.utime(path)
         env = {
             "CARGO_TARGET_DIR": str(target),

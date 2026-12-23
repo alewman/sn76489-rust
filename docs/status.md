@@ -1,16 +1,15 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Status
 
-**As of 2026-12-22** (`f9d4703`; `src/` and `tests/` last changed at `0311253`, 2026-12-07):
-rungs 1, 2 and 3 and the full `cargo test` were rerun that day and pass; rung 4 was last run on
-2026-12-03, before the save states were added. The commit the rungs compare against is still
-`7354593`: the save states of sn76489-python `78ec1bf` were carried on 2026-12-07 without
-moving it, so no rung here runs the two cores' save states side by side ("Owed", below). Every
-check here compares this crate with sn76489-python or runs its tests; none adds evidence about
-the chip.
+**As of 2026-12-22** (the commit that moved the pin, the child of `977fb33`): all four rungs and
+the full `cargo test` pass at the new pin, save states included. Every check here compares this
+crate with sn76489-python or runs its tests; none adds evidence about the chip.
 
-sn76489-rust transcribes sn76489-python at **`7354593ff19907372a2b110f76e80230b9c225f1`**
-(`7354593`). All four rungs pass (2026-12-03). It was made at `f8157f4` (2026-11-13); the core's
+sn76489-rust transcribes sn76489-python at **`78ec1bf6a2024eebe5b9973b3018e9ca50367298`**
+(`78ec1bf`), which added the save states. `save_state` and `load_state` were carried on
+2026-12-07 with the pin left at `7354593`; on 2026-12-22 the pin moved, the reference's
+save-state tests and faults were transcribed, and rungs 2 and 3 took the save states in. No
+behaviour changed here. The crate was made at `f8157f4` (2026-11-13); the core's
 history rewrite of 2026-11-22 took its GPL harness out of every commit (`3c5d703`, the same
 code); on 2026-12-03 the TMS9919 (SN94624) row of `fc093de` was carried (`clocks_per_tick` on
 the variant, `CLOCKS_PER_SAMPLE` moved to `variants.rs`, READY 4 input clocks; spec section 16,
@@ -48,37 +47,30 @@ look for the built trace program under `target/` in the repository, so they are 
 
 | Rung | Command | Result | Commit | Date |
 | --- | --- | --- | --- | --- |
-| 1 | `scripts/rung1.sh` | PASS: 74 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14, tms9919 7) | `f9d4703` | 2026-12-22 |
-| 2 | `scripts/rung2.sh` (64 scripts per part, seed 1, 400 operations) | PASS: 355 of 355 traces identical (83,114,092 samples, 133,170 state lines) | `f9d4703` | 2026-12-22 |
-| 3 | `scripts/rung3.sh` | PASS: 255 of 255 traces identical (51 streams x 5 parts; 24,650,372 samples, 35,465 state lines); `cargo test --test closed_box` 255 of 255 hashes | `f9d4703` | 2026-12-22 |
-| 4 | `scripts/rung4.sh` | PASS: 27 of 27 faults caught | `70d7a10` or its parent `b99bb06` (the record gives the day, not the commit) | 2026-12-03, not rerun |
-| all tests | `cargo test --release --features serde` | 83 passed | `f9d4703` | 2026-12-22 |
+| 1 | `scripts/rung1.sh` | PASS: 79 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14, tms9919 7, state 5) | the child of `977fb33` | 2026-12-22 |
+| 2 | `scripts/rung2.sh` (64 scripts per part, and 16 with save states; seed 1, 400 operations) | PASS: 435 of 435 traces identical (91,183,788 samples, 171,361 state lines, 2,755 saved states) | the child of `977fb33` | 2026-12-22 |
+| 3 | `scripts/rung3.sh` | PASS: 255 of 255 traces identical (51 streams x 5 parts; 24,650,372 samples, 35,465 state lines), and 255 of 255 again with a save and a load after every run (17,605 saved states); `cargo test --test closed_box` 255 of 255 hashes | the child of `977fb33` | 2026-12-22 |
+| 4 | `scripts/rung4.sh` | PASS: 42 of 42 faults caught | the child of `977fb33` | 2026-12-22 |
+| all tests | `cargo test --release --features serde` | 86 passed | the child of `977fb33` | 2026-12-22 |
 | continuous integration | `.github/workflows/ci.yml`: fmt, clippy, the tests | success | `f9d4703` | 2026-12-12 |
 
 The runs of 2026-12-22 were made in a fresh worktree on a shared Linux machine, with the
-reference cloned at the pin from its public repository, PyPy 3.11 and `JOBS=4`: rung 1 took
-13 s, rung 2 36 s, rung 3 25 s. In that clone the capture and the wiki's noise files are
-absent, so the two tests that read them print why and pass; the comparison with the capture by
-SHA-256 ran. Rung 4 is safe to cite and not rerun only in part: the rules its 27 faults break
-have not changed since, but `src/chip.rs` gained `save_state` and `load_state` after it, and
-no fault is seeded in them here.
+reference cloned at the pin and PyPy 3.11. The capture and the wiki's noise files were present
+(named by `SN76489_REFERENCE` and `SMS_PYTHON_DIR`).
 
 Also: `cargo fmt --check` clean; `cargo clippy --release --all-targets --features serde -- -D
-warnings` and `cargo clippy --all-targets -- -D warnings` clean (2026-12-03 with rustup's stable
-toolchain, cargo 1.99.1; first with clippy 0.1.93; a clippy older than the crate's
-`rust-version`, 1.85, refuses the crate).
-`cargo test --release --features serde`: 83 tests (the 74, the closed-box hashes, two checks of
-the variants module, one of the test helpers' random generator, three save-state tests of the
-`serde` form and, since 2026-12-07, two of `save_state` and `load_state` in
-`tests/psg_state.rs`; this line said 81 until 2026-12-22).
+warnings` and `cargo clippy --all-targets -- -D warnings` clean (2026-12-22, with rustup's stable
+toolchain, 1.99.1; a clippy older than the crate's `rust-version`, 1.85, refuses the crate).
+`cargo test --release --features serde`: 86 tests (the 79, the closed-box hashes, two checks of
+the variants module, one of the test helpers' random generator and three save-state tests of the
+`serde` form).
 
 ### Rung 1: what was transcribed
 
-Every test of the reference's six files: `test_contract.py` (12), `test_capture.py` (4),
+Every test of the reference's seven files: `test_contract.py` (12), `test_capture.py` (4),
 `test_manuals.py` (24), `test_community.py` (14), `test_provisional.py` (14),
-`test_tms9919.py` (7; 13 cases); 246 cases in pytest, 74 functions here with the parameters as
-loops. The reference's own suite passes at the pin under PyPy (`PYTHONPATH=src pypy -m pytest`:
-244 passed, 2 skipped: the clone has no `reference/` and no sms-python attachments beside it).
+`test_tms9919.py` (7; 13 cases), `test_state.py` (5; 44 cases); 290 cases in pytest, 79
+functions here with the parameters as loops.
 `pytest.approx` in `tests/tms9919.rs` follows pytest's tolerance rule (an `abs` alone is the
 whole tolerance, otherwise the larger of `rel` x expected, default 1e-6, and 1e-12). Left out,
 with the reason:
@@ -100,6 +92,14 @@ Carried as far as Rust has an equivalent, said at each test:
   Rust spellings of the same questions added (`variant !=`, `matches!`, the other parts' names).
 - `write_test` on a part without the register returns `Err(NoTestRegister)` where Python raises
   `AttributeError`.
+- `test_a_state_that_does_not_fit_is_refused_before_anything_changes` (7 cases): only another
+  part's state is tried. `PsgState` is a typed record, so the other six (a wrong version, a
+  field missing or extra, a list of the wrong length, a value of the wrong kind, a number for a
+  list) cannot be built: 38 of `test_state.py`'s 44 cases run here.
+- `test_the_state_is_plain_data_in_a_fixed_order` and
+  `test_every_attribute_is_saved_or_named_not_saved`: the record's field names are read from its
+  `Debug` form, and patterns that name every field of the chip and of the record do not compile
+  when one gains a field.
 
 The tests' random streams are the reference's own: `tests/common/mod.rs` carries Python's
 `random.Random` (MT19937, `randrange`, `random()`), checked against numbers Python prints
@@ -126,7 +126,12 @@ four older parts' scripts are the ones written before it existed: 48 of the 80 r
 carry it),
 and seven scripted ones (every tone value of interest on each channel, every noise control
 under five third-tone values with rewrites, the test override for every source, every stereo
-bit, power-on data bytes, small runs). The trace holds every state field after every call,
+bit, power-on data bytes, small runs). Since 2026-12-22 also 16 random scripts with save-state
+operations among the others, from streams of their own so that the older 355 scripts are
+unchanged: `save` (the `save_state` value traced, every field, and kept), `load` (the kept
+state into the chip as it stands), `restore` (a fresh chip loads it and goes on in the chip's
+place) and `refuse` (the kept state naming any part: taken or refused, traced; the refusal's
+message is not compared, since it quotes the name as each language does). The trace holds every state field after every call,
 every `write_test` outcome with its message, and every sample as its `f64` bits, run-length
 coded (losslessly). Levels are compared as bits, not within a tolerance.
 
@@ -140,26 +145,32 @@ differences from the reference's own use, both because the model is not run: the
 all five parts (the reference compares only `YM7101_PSG`, against the model), and with each
 part's own volume table (the reference substitutes the model's measured levels).
 `scripts/rung3.sh` checks that the committed `tests/closed_box/*.txt` are what the exporter
-writes from the reference, compares the two cores' traces byte for byte, and runs the
-`cargo test` that checks this core's traces against the committed SHA-256 of the reference's.
+writes from the reference, compares the two cores' traces byte for byte, compares them again
+with `--saves` (after every run both cores take the levels, save, trace the value and go on with
+a fresh chip that has loaded it), and runs the `cargo test` that checks this core's traces against the committed SHA-256 of the reference's.
 
 ### Rung 4: the seeded faults
 
-`scripts/seeded_faults.py` applies each of the reference's 27 faults (`validation/faults.py`) as
+`scripts/seeded_faults.py` applies 40 of the reference's 41 faults (`validation/faults.py`) as
 the same rule broken the same way in `src/` (the volume-table fault replaces the written-out
 table by the one `10 ** (-0.1 * (step + 1))` gives), each in a copy under `external/faults/`,
-and judges it by every rung. The unbroken copy passes every rung first.
+and judges it by every rung. The unbroken copy passes every rung first. The one left out, "save
+states: a short list taken", cannot be written here: the state's lists are arrays of a fixed
+length. Two are this crate's own: "outputs saved from counters" (Python's `save_state` is one
+loop, here each field is written out) and "the levels not yet taken kept".
 
 | Rung | Faults caught |
 | --- | --- |
-| 1 (transcribed tests) | 27 of 27 |
-| 2 (lockstep) | 26 of 27 (not "TMS9919: READY the discrete chip's 32 clocks": the core does nothing with `ready_clocks`, so only a test that reads it can see it) |
-| 3 (closed-box streams) | 25 of 27 (not the READY fault, and not "stereo: left reads the right-hand bits": the streams write no stereo register, so both sides carry every channel) |
+| 1 (transcribed tests) | 41 of 42 (not "the levels not yet taken kept": the reference's tests load only into chips that have none) |
+| 2 (lockstep) | 41 of 42 (not "TMS9919: READY the discrete chip's 32 clocks": the core does nothing with `ready_clocks`, so only a test that reads it can see it) |
+| 3 (closed-box streams, plain and with save states) | 37 of 42 (not the READY fault; not "stereo: left reads the right-hand bits" nor "stereo not loaded": the streams write no stereo register, so both sides carry every channel; not "another part's state taken" nor "the levels not yet taken kept": it never tries either) |
 
-Per rung 1 file: contract 5, capture 5, manuals 13, community 13, provisional 16, tms9919 10 of
-27. These are the reference's own counts for its files, and fault by fault the same files catch
-the same faults (checked against `validation/faults.py` run at the pin under PyPy, 2026-12-03:
-27 of 27, none unnoticed). The fault "the core ignores the variant's prescaler" replaces both
+Per rung 1 file: contract 5, capture 5, manuals 13, community 13, provisional 16, tms9919 10,
+state 14 of 42. For the first six files these are the reference's own counts; `state.rs`'s 14
+are the 13 save-state faults carried and "outputs saved from counters", where the reference's
+14 include the short list. For the 27 faults older than the save states the same files catch
+the same faults, fault by fault (checked against `validation/faults.py` under PyPy, 2026-12-22).
+The fault "the core ignores the variant's prescaler" replaces both
 uses of `self.variant.clocks_per_tick` in `run` (Python's one `divmod`) by `CLOCKS_PER_SAMPLE`;
 "divide by 8 instead of 16" now breaks the constant in `variants.rs`, where the reference moved
 it.
@@ -233,8 +244,9 @@ sn76489-python's trace of each, so `cargo test` replays rung 3 without Python.
 Save states as the reference writes them (2026-12-07, sn76489-python `78ec1bf`):
 `psg.save_state() -> PsgState` (the part's name, then `STATE_FIELDS` in order, the reference's
 `save_state` value as a record) and `psg.load_state(&PsgState) -> Result` (another part
-refused before anything changes; the levels not yet taken dropped). `tests/psg_state.rs`: on
-every part a chip saved part way and loaded into a fresh one goes on level for level.
+refused before anything changes; the levels not yet taken dropped). `tests/state.rs`: on
+every part a chip saved part way and loaded into a fresh one goes on level for level; rungs 2
+and 3 compare the saved values with the reference's.
 colecovision-rust encodes `PsgState` as the reference's dict, and its state rung shows the
 bytes equal to colecovision-python's on 44 cases. The `serde` form above is unchanged.
 `variant.clocks_per_tick: u64` is the input clocks per tick: 16, or 2 on the TMS9919.
@@ -271,21 +283,16 @@ verbatim:
 
 | Who | Relation | At | Checked in |
 | --- | --- | --- | --- |
-| sn76489-python (public) | the reference | `7354593` for the rungs; `save_state` and `load_state` carried from `78ec1bf`. Its main is `508cdb1`, which differs from `78ec1bf` in the README only | `scripts/fetch_sn76489python.sh`; `git diff 78ec1bf 508cdb1 --stat` there |
+| sn76489-python (public) | the reference | `78ec1bf`. After it the reference has changed only documents and one word of a comment (`variants.py` says five parts, not four) | `scripts/fetch_sn76489python.sh`; `git diff 78ec1bf --stat` there |
 | megadrive-rust, megadrive-rust-fast | use the crate with the `serde` feature | no fixed commit: by path, from a checkout beside them | their `Cargo.toml` |
 | colecovision-rust | uses `save_state` and `load_state` | `0311253` | its `scripts/external.sh` |
 
-The three machines are not public. Waiting to travel from the reference: its 44 save-state
-tests (`tests/test_state.py`) and its 14 save-state faults, both of `78ec1bf`.
+The three machines are not public. Waiting to travel from the reference: nothing in behaviour.
 
 ## Owed
 
-- **Move the pin to `78ec1bf`** and bring the save states under the rungs: transcribe
-  `tests/test_state.py` (44 cases; 2 tests here), put `save_state` and `load_state` into the
-  side-by-side scripts of rung 2, and seed the reference's 14 save-state faults (41 there, 27
-  here). Until then, that this crate's saved values are the reference's rests on
-  colecovision-rust's own check (44 cases, recorded above), which is not in this repository.
-- Rerun rung 4 after that; it was last run on 2026-12-03.
+- `src/variants.rs` and `src/chip.rs` open with "the four parts", the reference's words at the
+  pin; there are five. The reference has corrected `variants.py` since, and not yet `chip.py`.
 - `.github/workflows/ci.yml` says in a comment that `cargo test` replays "204 closed-box
   stream replays"; it is 255 since the TMS9919 row (51 streams on five parts).
 - An untracked symbolic link named `sn76489-rust`, pointing at the checkout itself, sits in the

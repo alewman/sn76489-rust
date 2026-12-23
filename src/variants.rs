@@ -14,7 +14,7 @@
 //!
 //! No logic anywhere asks which variant it is running: it reads these fields.
 //!
-//! A transcription of sn76489-python's `src/sn76489_python/variants.py` at 7354593. Where Rust
+//! A transcription of sn76489-python's `src/sn76489_python/variants.py` at 78ec1bf. Where Rust
 //! forced a difference:
 //!
 //! - Python computes `IDEAL_VOLUME_TABLE` at import as `10 ** (-0.1 * step)`. A Rust `const`

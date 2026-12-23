@@ -19,7 +19,7 @@ fn closed_box_streams_match_the_reference_traces() {
     for line in hashes.lines() {
         let (hash, name) = line.split_once("  ").unwrap();
         let script = dir.join(name.replace(".trace", ".txt"));
-        let ours = trace::trace(&std::fs::read_to_string(&script).unwrap());
+        let ours = trace::trace(&std::fs::read_to_string(&script).unwrap(), false);
         let digest: String = Sha256::digest(ours.as_bytes())
             .iter()
             .map(|b| format!("{b:02x}"))

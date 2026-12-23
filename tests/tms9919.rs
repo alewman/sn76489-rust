@@ -16,7 +16,7 @@
 //! (ti99-python docs/video-and-sound.md; [CTD] fig. A says "447 kHz"), and the
 //! "3.58 MHz" is the same crystal divided by 3, 3,579,545.
 //!
-//! A transcription of sn76489-python's `tests/test_tms9919.py` at 7354593. The parametrized
+//! A transcription of sn76489-python's `tests/test_tms9919.py` at 78ec1bf. The parametrized
 //! test is a loop. `pytest.approx` is `approx` below, with pytest's rule for the tolerance
 //! (an `abs` alone is the whole tolerance; otherwise the larger of `rel` times the expected
 //! value, default 1e-6, and 1e-12). `SN94624 is TMS9919` (one object in Python) is equality

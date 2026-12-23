@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Rung 4: the 27 seeded faults of sn76489-python's validation/faults.py, in this core
+# Rung 4: 40 of the 41 seeded faults of sn76489-python's validation/faults.py, in this core
+# (the other cannot be written in Rust), and 2 of this crate's own
 # (scripts/seeded_faults.py): each must fail rung 1, 2 or 3. Writes rung 2's and rung 3's
 # reference traces first if they are not there.
 set -euo pipefail

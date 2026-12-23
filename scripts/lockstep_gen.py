@@ -6,8 +6,9 @@ scripts/lockstep_ref.py (sn76489-python) and examples/sn76489-trace.rs (this cor
     python3 scripts/lockstep_gen.py OUT_DIR [--count 64] [--seed 1] [--steps 400]
 
 ``--count`` scripts per part (the five parts), each about ``--steps`` operations; a quarter of
-them also replace fields of the part first, as a board's ``dataclasses.replace`` would. The
-scripted ones are added once per part. Script lines:
+them also replace fields of the part first, as a board's ``dataclasses.replace`` would. A
+quarter as many again have save-state operations among the others. The scripted ones are added
+once per part. Script lines:
 
     variant NAME                 SN76489AN, SEGA_VDP_PSG, GAME_GEAR_PSG, YM7101_PSG or TMS9919
     field NAME VALUE ...         replace a field (volume_table: sixteen f64s as 16-hex-digit bits)
@@ -15,6 +16,11 @@ scripted ones are added once per part. Script lines:
     run N | w V | s V | t V      run(N), write(V), write_stereo(V), write_test(V)
     reset SILENT                 reset(silent_start)
     take | state                 traced: take_samples(), and every state field
+    save                         save_state(), traced and kept
+    load                         load_state(the kept state) into the chip as it stands
+    restore SILENT               a fresh chip (silent_start 0 or 1) loads the kept state and
+                                 takes the chip's place
+    refuse PART                  load_state(the kept state, naming PART instead); traced
 """
 
 from __future__ import annotations
@@ -106,6 +112,26 @@ class Script:
         self.emit("state")
         self.emit("take")
 
+    def saving_ops(self, steps: int) -> None:
+        """Random operations with save-state ones among them, levels not yet taken included."""
+        rng = self.rng
+        first = len(self.lines)
+        self.random_ops(steps)
+        ops, self.lines = self.lines[first:], self.lines[:first]
+        self.emit("save")
+        for op in ops:
+            roll = rng.random()
+            if roll < 0.08:
+                self.emit("save")
+            elif roll < 0.13:
+                self.emit(f"restore {rng.randrange(2)}")
+            elif roll < 0.15:
+                self.emit("load")
+            elif roll < 0.18:
+                self.emit(f"refuse {rng.choice(PARTS)}")
+            self.emit(op)
+        self.emit("save")
+
 
 def tone(channel: int, value: int) -> list[str]:
     return [f"w {0x80 | (channel << 5) | (value & 0x0F)}", f"w {(value >> 4) & 0x3F}"]
@@ -186,6 +212,16 @@ def main() -> int:
             script.emit(f"new {1 if rng.random() < 0.3 else 0}")
             script.random_ops(args.steps)
             (args.out_dir / f"random-{part}-{index:03d}.txt").write_text("\n".join(script.lines) + "\n")
+            written += 1
+        for index in range(args.count // 4):
+            # Save states (sn76489-python 78ec1bf), from streams of their own again.
+            rng = random.Random(f"{args.seed}-{part}-{index}-saves")
+            script = Script(rng, part)
+            if index % 4 == 3:
+                script.fields()
+            script.emit(f"new {rng.randrange(2)}")
+            script.saving_ops(args.steps)
+            (args.out_dir / f"saves-{part}-{index:03d}.txt").write_text("\n".join(script.lines) + "\n")
             written += 1
         for name, lines in scripted(part).items():
             (args.out_dir / f"scripted-{part}-{name}.txt").write_text("\n".join(lines) + "\n")

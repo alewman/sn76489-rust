@@ -4,15 +4,22 @@
 sn76489-python and print the trace that examples/sn76489-trace.rs prints for this core.
 
     PYTHONPATH=REFERENCE/src pypy3 scripts/lockstep_ref.py SCRIPT [SCRIPT ...] [--out-dir DIR]
+                                                           [--saves]
 
 With one script and no --out-dir the trace goes to stdout; otherwise each script's trace is
-written to DIR/<name>.trace. Trace lines:
+written to DIR/<name>.trace. With --saves, after every run the levels are taken and
+traced, the chip is saved and the value traced, and a fresh chip that has loaded it goes on.
+Trace lines:
 
     S tone noise volume stereo latched counters outputs noise_counter noise_input lfsr test
       clock_remainder pending      every state field, after every operation
     t ok | t err MESSAGE           what write_test did
     take COUNT RUN ...             take_samples(), run-length coded: each RUN is
                                    REPEAT*LEFT,RIGHT with the levels as their f64 bits in hex
+    save version=V variant=NAME FIELD=VALUE ...
+                                   the save_state() value, every field in the dict's order
+    load ok | load refused         what load_state did with a state naming another part (the
+                                   message is not traced: it quotes the name as each language does)
 """
 
 from __future__ import annotations
@@ -60,6 +67,12 @@ def take(psg: SN76489) -> str:
     return " ".join(out)
 
 
+def saved(value: dict) -> str:
+    return "save " + " ".join(
+        f"{name}={ints(item) if type(item) is list else item}" for name, item in value.items()
+    )
+
+
 INT_FIELDS = {
     "lfsr_bits", "white_noise_taps", "tone_zero_period", "power_on_attenuation",
     "power_on_latch", "noise_shift_level", "ready_clocks", "clocks_per_tick",
@@ -67,8 +80,9 @@ INT_FIELDS = {
 BOOL_FIELDS = {"stereo", "data_byte_reaches_all_registers", "test_override"}
 
 
-def trace(lines: list[str]) -> list[str]:
+def trace(lines: list[str], saves: bool = False) -> list[str]:
     out: list[str] = []
+    kept: dict = {}
     variant = getattr(sn76489_python, lines[0].split()[1])
     psg = None
     for line in lines[1:]:
@@ -105,21 +119,45 @@ def trace(lines: list[str]) -> list[str]:
             out.append(take(psg))
         elif op == "state":
             pass  # the state line below is written after every operation
+        elif op == "save":
+            kept = psg.save_state()
+            out.append(saved(kept))
+        elif op == "load":
+            psg.load_state(kept)
+        elif op == "restore":
+            psg = SN76489(variant, silent_start=bool(int(args[0])))
+            psg.load_state(kept)
+        elif op == "refuse":
+            try:
+                psg.load_state({**kept, "variant": getattr(sn76489_python, args[0]).name})
+                out.append("load ok")
+            except ValueError:
+                out.append("load refused")
         else:
             raise ValueError(f"unknown op {op!r}")
         out.append(state(psg))
+        if saves and op == "run":
+            out.append(take(psg))
+            value = psg.save_state()
+            out.append(saved(value))
+            psg = SN76489(variant)
+            psg.load_state(value)
+            out.append(state(psg))
     return out
 
 
 def main() -> int:
     args = sys.argv[1:]
     out_dir = None
+    saves = "--saves" in args
+    if saves:
+        args.remove("--saves")
     if "--out-dir" in args:
         i = args.index("--out-dir")
         out_dir = Path(args[i + 1])
         del args[i : i + 2]
     for name in args:
-        result = "\n".join(trace(Path(name).read_text().splitlines())) + "\n"
+        result = "\n".join(trace(Path(name).read_text().splitlines(), saves)) + "\n"
         if out_dir is None:
             sys.stdout.write(result)
         else:

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Rung 2: register-stream lockstep. Seeded random and scripted call sequences for the four
+# Rung 2: register-stream lockstep. Seeded random and scripted call sequences for the five
 # parts (scripts/lockstep_gen.py) run on both cores; the traces (every sample, every state
-# field after every operation, every write_test outcome) must be identical byte for byte.
+# field after every operation, every write_test outcome, every save_state value and load_state
+# outcome) must be identical byte for byte.
 # Usage: scripts/rung2.sh [count per part, default 64] [seed, default 1] [steps, default 400]
 # BIN: another build of examples/sn76489-trace to judge (scripts/seeded_faults.py uses it);
 # REUSE=1 keeps the reference traces already in external/lockstep; OURS: where to write ours.
