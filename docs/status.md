@@ -1,4 +1,13 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Status
+
+**As of 2026-12-22** (`f9d4703`; `src/` and `tests/` last changed at `0311253`, 2026-12-07):
+rungs 1, 2 and 3 and the full `cargo test` were rerun that day and pass; rung 4 was last run on
+2026-12-03, before the save states were added. The commit the rungs compare against is still
+`7354593`: the save states of sn76489-python `78ec1bf` were carried on 2026-12-07 without
+moving it, so no rung here runs the two cores' save states side by side ("Owed", below). Every
+check here compares this crate with sn76489-python or runs its tests; none adds evidence about
+the chip.
 
 sn76489-rust transcribes sn76489-python at **`7354593ff19907372a2b110f76e80230b9c225f1`**
 (`7354593`). All four rungs pass (2026-12-03). It was made at `f8157f4` (2026-11-13); the core's
@@ -29,23 +38,39 @@ only in comments, SPDX headers and its closed-box harness's location.
 Run from the repository root. `cargo test --release` needs nothing else. Rungs 2-4 need the
 reference: `scripts/fetch_sn76489python.sh` clones it at the pin into the git-ignored
 `external/sn76489-python` (the default source is the checkout beside this one,
-`../sn76489-python`; `SN76489_PYTHON=` points the rung scripts at another). The Python side
-runs under PyPy when one is found (`~/.local/opt/pypy/bin/pypy3`, then `pypy3` on the `PATH`;
-`PYTHON=` overrides, `JOBS=` sets the parallelism, default 8).
+`../sn76489-python`; the first argument names another, for example
+`https://github.com/alewman/sn76489-python`; `SN76489_PYTHON=` points the rung scripts at
+another). The Python side
+runs under PyPy when one is found (`~/.local/opt/pypy/bin/pypy3`, then `pypy3` on the `PATH`,
+then `python3`; `PYTHON=` overrides, `JOBS=` sets the parallelism, default 8). The rung scripts
+look for the built trace program under `target/` in the repository, so they are run without
+`CARGO_TARGET_DIR` set.
 
-| Rung | Command | Result |
-| --- | --- | --- |
-| 1 | `scripts/rung1.sh` | PASS: 74 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14, tms9919 7) |
-| 2 | `scripts/rung2.sh` (64 scripts per part, seed 1, 400 operations) | PASS: 355 of 355 traces identical (83,114,092 samples, 133,170 state lines) |
-| 3 | `scripts/rung3.sh` | PASS: 255 of 255 traces identical (51 streams x 5 parts; 24,650,372 samples, 35,465 state lines); `cargo test --test closed_box` 255 of 255 hashes |
-| 4 | `scripts/rung4.sh` | PASS: 27 of 27 faults caught |
+| Rung | Command | Result | Commit | Date |
+| --- | --- | --- | --- | --- |
+| 1 | `scripts/rung1.sh` | PASS: 74 transcribed tests (contract 11, capture 4, manuals 24, community 14, provisional 14, tms9919 7) | `f9d4703` | 2026-12-22 |
+| 2 | `scripts/rung2.sh` (64 scripts per part, seed 1, 400 operations) | PASS: 355 of 355 traces identical (83,114,092 samples, 133,170 state lines) | `f9d4703` | 2026-12-22 |
+| 3 | `scripts/rung3.sh` | PASS: 255 of 255 traces identical (51 streams x 5 parts; 24,650,372 samples, 35,465 state lines); `cargo test --test closed_box` 255 of 255 hashes | `f9d4703` | 2026-12-22 |
+| 4 | `scripts/rung4.sh` | PASS: 27 of 27 faults caught | `70d7a10` or its parent `b99bb06` (the record gives the day, not the commit) | 2026-12-03, not rerun |
+| all tests | `cargo test --release --features serde` | 83 passed | `f9d4703` | 2026-12-22 |
+| continuous integration | `.github/workflows/ci.yml`: fmt, clippy, the tests | success | `f9d4703` | 2026-12-12 |
+
+The runs of 2026-12-22 were made in a fresh worktree on a shared Linux machine, with the
+reference cloned at the pin from its public repository, PyPy 3.11 and `JOBS=4`: rung 1 took
+13 s, rung 2 36 s, rung 3 25 s. In that clone the capture and the wiki's noise files are
+absent, so the two tests that read them print why and pass; the comparison with the capture by
+SHA-256 ran. Rung 4 is safe to cite and not rerun only in part: the rules its 27 faults break
+have not changed since, but `src/chip.rs` gained `save_state` and `load_state` after it, and
+no fault is seeded in them here.
 
 Also: `cargo fmt --check` clean; `cargo clippy --release --all-targets --features serde -- -D
 warnings` and `cargo clippy --all-targets -- -D warnings` clean (2026-12-03 with rustup's stable
 toolchain, cargo 1.99.1; first with clippy 0.1.93; a clippy older than the crate's
 `rust-version`, 1.85, refuses the crate).
-`cargo test --release --features serde`: 81 tests (the 74, the closed-box hashes, two checks of
-the variants module, one of the test helpers' random generator, three save-state tests).
+`cargo test --release --features serde`: 83 tests (the 74, the closed-box hashes, two checks of
+the variants module, one of the test helpers' random generator, three save-state tests of the
+`serde` form and, since 2026-12-07, two of `save_state` and `load_state` in
+`tests/psg_state.rs`; this line said 81 until 2026-12-22).
 
 ### Rung 1: what was transcribed
 
@@ -150,7 +175,7 @@ builds, while it holds its target directory alone. The table above is from after
 `cargo run --release --example speed [seconds]`: all four channels sounding (three tones, white
 noise at rate 3), a `run(228)` per NTSC scan line, a volume write every line, `take_samples()`
 once a frame. Measured as the reference's README measures time: seconds of the Z80's 3,579,545 Hz
-clock per second of wall time. On this machine (32 cores shared, load 10 to 27 during the runs):
+clock per second of wall time. On a shared Linux machine (32 cores, load 10 to 27 during the runs):
 about **1,400 to 1,650 times real time** for every part (600 s of clock in 0.42 s; 120 s in
 0.072-0.077 s). 2026-12-03, after the TMS9919 row (load 30 to 40): the best of three 120 s runs
 per part 1,593-1,638x for the four older parts against 1,582-1,646x for the build before it, no
@@ -223,8 +248,32 @@ verbatim:
   serde` on main and pull requests. Rungs 2 and 4 need the reference checked out and are not
   part of it.
 - `tests/variants.rs` checks the written-out volume table against `10f64.powf(...)` bit for
-  bit. That holds with glibc's `pow` (this machine and GitHub's Ubuntu runners); a platform whose
+  bit. That holds with glibc's `pow` (the Linux machine the rungs run on, and GitHub's Ubuntu runners); a platform whose
   `pow` rounds differently would fail that check without the core being wrong.
 - Rung 3 does not use the closed-box model's measured volume levels (the model is not run here),
   and the stand-in of `validation/as_observed.py` is not part of the core and is not
   transcribed.
+
+## Upstream and downstream (2026-12-22)
+
+| Who | Relation | At | Checked in |
+| --- | --- | --- | --- |
+| sn76489-python (public) | the reference | `7354593` for the rungs; `save_state` and `load_state` carried from `78ec1bf`. Its main is `508cdb1`, which differs from `78ec1bf` in the README only | `scripts/fetch_sn76489python.sh`; `git diff 78ec1bf 508cdb1 --stat` there |
+| megadrive-rust, megadrive-rust-fast | use the crate with the `serde` feature | no fixed commit: by path, from a checkout beside them | their `Cargo.toml` |
+| colecovision-rust | uses `save_state` and `load_state` | `0311253` | its `scripts/external.sh` |
+
+The three machines are not public. Waiting to travel from the reference: its 44 save-state
+tests (`tests/test_state.py`) and its 14 save-state faults, both of `78ec1bf`.
+
+## Owed
+
+- **Move the pin to `78ec1bf`** and bring the save states under the rungs: transcribe
+  `tests/test_state.py` (44 cases; 2 tests here), put `save_state` and `load_state` into the
+  side-by-side scripts of rung 2, and seed the reference's 14 save-state faults (41 there, 27
+  here). Until then, that this crate's saved values are the reference's rests on
+  colecovision-rust's own check (44 cases, recorded above), which is not in this repository.
+- Rerun rung 4 after that; it was last run on 2026-12-03.
+- `.github/workflows/ci.yml` says in a comment that `cargo test` replays "204 closed-box
+  stream replays"; it is 255 since the TMS9919 row (51 streams on five parts).
+- An untracked symbolic link named `sn76489-rust`, pointing at the checkout itself, sits in the
+  main checkout's root (seen 2026-12-22; not in git).
