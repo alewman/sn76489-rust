@@ -62,7 +62,7 @@ class Scripts(unittest.TestCase):
         env = {**os.environ, "PYTHON": str(self.root / "python"), "BIN": str(self.root / "trace")}
         command = [str(self.root / "scripts/rung4.sh")]
         result = subprocess.run(command, env=env, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("rung2 fails without a fault", result.stdout)
 
     def test_no_trace_program_is_not_a_difference(self):

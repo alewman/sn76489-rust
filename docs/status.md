@@ -16,6 +16,27 @@ the variant, `CLOCKS_PER_SAMPLE` moved to `variants.rs`, READY 4 input clocks; s
 D14), with `7354593` (docs only). Between `3c5d703` and `fc093de` the reference's code changed
 only in comments, SPDX headers and its closed-box harness's location.
 
+## The fault runner's control means it (2026-12-29, `a1597ee`)
+
+`scripts/seeded_faults.py` judged an unbroken copy first, but asked only whether a rung had caught
+it: a copy that did not build, or a rung 2 that could not run, came out as "every rung passes".
+And a fault's judge that was killed by a signal counted as a catch (tried with a change of a
+comment only: caught by rung 1). Now every judge must say that the unbroken copy passed (exit
+code 2 otherwise); only a failed test, a trace that differs or a panic in `src/` is a catch; a
+judge stopped at its limit or killed has NOT JUDGED the fault, a fault that does not compile
+BREAKS, and each fails the run; a judge whose input is missing, and a test that skips, is NOT RUN,
+by name. Rung 4 first runs `--self-test`: a real fault, a change of a comment (must be missed), a
+fault that aborts and one that does not compile.
+
+| Check at `a1597ee`, 2026-12-29 | Result |
+| --- | --- |
+| `JOBS=3 scripts/rung4.sh` | the control passes all ten judges; self-test 4 of 4; **42 of 42 caught**, with the counts of 2026-12-22 for each rung (41, 41 and 37) and each test file |
+| `scripts/rung2.sh` and `scripts/rung3.sh`, the reference's traces made anew (CPython 3.14.4) | 435 of 435; 255 of 255, again with save states, and 255 of 255 hashes; samples, state lines and saved states as below |
+| `scripts/rung1.sh` | 79 pass, of which two compared nothing: NOT RUN, Kortink's capture and the SMS Power wiki's two noise files, which were not on this machine (the capture's hash was compared) |
+| `cargo test --release --features serde`; `cargo fmt --check` | 86 pass; clean |
+
+rustc 1.101.0, Linux x86_64; `src/` and `tests/` have not changed since the runs of 2026-12-22.
+
 ## How it was made
 
 - The **only source** is sn76489-python at the pin: its code, tests, scripts and docs. No
