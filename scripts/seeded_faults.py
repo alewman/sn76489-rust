@@ -4,6 +4,7 @@
 ladder catches every break.
 
     python3 scripts/seeded_faults.py [--jobs 4] [NAME ...]
+    python3 scripts/seeded_faults.py --self-test     # the runner itself: a comment must be MISSED
 
 The faults are 40 of sn76489-python's 41 (its ``validation/faults.py`` at 78ec1bf), each the
 same rule broken the same way in ``src/``, and 2 of this crate's own in the save states. The one
@@ -19,7 +20,14 @@ arrays of a fixed length. Each fault is applied to a copy of the repository unde
   ``scripts/rung3.sh``, and ``cargo test --test closed_box`` (the committed hashes).
 
 A fault is caught when any rung fails; the table says which ones did, and the totals say how
-many each rung and each rung 1 file caught. The unbroken copy is judged first and must pass.
+many each rung and each rung 1 file caught.
+
+The control comes first: an unbroken copy, made as the faults' copies are, must pass every judge,
+or nothing is judged (exit code 2, with what the judge said). Only a test that fails, a trace that
+differs or a panic in ``src/`` is a catch. A judge stopped at its time limit or killed by a signal
+has NOT JUDGED the fault, whatever the others say; a fault that does not build BREAKS; a judge that
+could not run is an ERROR; each of them fails the run. A judge whose input is missing is NOT RUN, by
+name, and catches nothing; the last lines say which judges ran, and what a test skipped.
 """
 
 from __future__ import annotations
@@ -27,13 +35,21 @@ from __future__ import annotations
 import argparse
 import os
 import queue
+import re
 import shutil
+import signal
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+REFERENCE = Path(os.environ.get("SN76489_PYTHON", ROOT / "external" / "sn76489-python"))
+TRACES = ROOT / "external" / "lockstep" / "seed1-n64-s400"  # rung2.sh's with its defaults
+STREAMS = ROOT / "tests" / "closed_box"
+CLOSED_BOX = ROOT / "external" / "closed_box"  # rung3.sh's traces of them
+BUILD_LIMIT = 600  # seconds
+LIMIT = 300  # seconds for one judge; the control's slowest takes a few
 RUNG1 = ("contract", "capture", "manuals", "community", "provisional", "tms9919", "state")
 
 VOLUME_TABLE = """    1.0,
@@ -114,13 +130,78 @@ def slug(name: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-").replace("--", "-")
 
 
-def run(cmd: list[str], cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["nice", *cmd], cwd=cwd, env=dict(os.environ, **(env or {})), capture_output=True, text=True
-    )
+COMMENT, STEP = "/// arrives; the next level produced shows it.", "    pub fn write(&mut self, value: u32) {\n"
+#: What the runner itself must say of four changes (--self-test), one after another in one target
+#: directory: a real fault first, so a stale build of it would show in the comment's verdict.
+SELF_TEST = [
+    ("caught", FAULTS[0]),
+    ("MISSED", ("a comment only", "chip.rs", COMMENT, COMMENT + " (changed)", False)),
+    ("NOT JUDGED", ("every judge killed by a signal", "chip.rs", STEP, STEP + "        std::process::abort();\n", False)),
+    ("BREAKS", ("does not build", "chip.rs", STEP, STEP + "        let _: u8 = \"\";\n", False)),
+]
+
+#: Every judge by its name, with the rung it belongs to and what it is.
+JUDGES = {
+    **{test: ("1", f"tests/{test}.rs") for test in RUNG1},
+    "2": ("2", "the lockstep scripts against the reference's traces"),
+    "3": ("3", "the closed-box streams against the reference's traces"),
+    "closed_box": ("3", "the closed-box streams against the committed hashes"),
+}
 
 
-def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], list[str], str]:
+def run(cmd: list[str], cwd: Path, limit: float, env: dict | None = None) -> tuple[int | None, str]:
+    """The exit code, None past the limit, and all it said. ``--jobs`` counts processes, so cargo
+    builds with one."""
+    env = dict(os.environ, CARGO_BUILD_JOBS="1", **(env or {}))
+    process = subprocess.Popen(["nice", *cmd], cwd=cwd, env=env, text=True, errors="replace",
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)  # fmt: skip
+    try:
+        said, _ = process.communicate(timeout=limit)
+        return process.returncode, said
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)  # the command's own children with it
+        said, _ = process.communicate()
+        return None, said
+
+
+def verdict(code: int | None, said: str, passed: str, failed: str) -> str:
+    """"passed" and "failed" only where the judge itself said so in its words."""
+    if code is None:
+        return "stopped at its time limit"
+    if code < 0 or re.search(r"\(signal: \d+|terminated by signal", said):
+        return "killed by a signal"
+    if code == 0 and re.search(passed, said, re.M | re.S):
+        return "passed"
+    if code != 0 and re.search(failed, said, re.M | re.S):
+        return "failed"
+    return "could not run"
+
+
+def count(directory: Path, pattern: str) -> int:
+    return len(list(directory.glob(pattern)))
+
+
+def missing_inputs() -> dict[str, str]:
+    """The judges that cannot run here, and what each lacks."""
+    missing = {}
+    if not (REFERENCE / "src" / "sn76489_python" / "chip.py").is_file():
+        missing["2"] = missing["3"] = f"no reference at {REFERENCE} (scripts/fetch_sn76489python.sh)"
+        return missing
+    scripts, traces = count(TRACES, "scripts/*.txt"), count(TRACES, "ref/*.trace")
+    if not (TRACES / "ref.done").is_file() or not scripts or scripts != traces:
+        missing["2"] = f"{traces} reference traces for {scripts} scripts in {TRACES} (scripts/rung2.sh)"
+    streams = count(STREAMS, "*.txt")
+    for part in ("ref", "ref-saves"):
+        traces = count(CLOSED_BOX, f"{part}/*.trace")
+        if not (CLOSED_BOX / f"{part}.done").is_file() or not streams or streams != traces:
+            missing["3"] = f"{traces} reference traces for {streams} streams in {CLOSED_BOX / part} (scripts/rung3.sh)"
+    return missing
+
+
+def judge(
+    fault: tuple | None, targets: queue.Queue, limit: float, skip: dict
+) -> tuple[str, dict[str, str], str, list[str]]:
+    """(the name, what each judge says, a detail or what went wrong, what tests skipped)."""
     name = fault[0] if fault else "unbroken"
     copy = ROOT / "external" / "faults" / slug(name)
     copy.mkdir(parents=True, exist_ok=True)
@@ -128,6 +209,9 @@ def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], li
         source = ROOT / item
         if source.is_dir():
             shutil.copytree(source, copy / item, dirs_exist_ok=True)
+            for path in (copy / item).rglob("*"):  # what an earlier run's copy had and ROOT has not
+                if path.is_file() and not (ROOT / path.relative_to(copy)).exists():
+                    path.unlink()
         else:
             shutil.copy2(source, copy / item)
     if fault:
@@ -135,7 +219,7 @@ def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], li
         text = (ROOT / "src" / file).read_text()
         count = text.count(old)
         if count == 0 or (count > 1 and not every):
-            return name, [], [], f"fault text found {count} times in {file}"
+            return name, {}, f"fault text found {count} times in {file}", []
         (copy / "src" / file).write_text(text.replace(old, new))
     target = targets.get()
     try:
@@ -145,7 +229,7 @@ def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], li
         # build), so cargo could reuse an artifact built from another copy. Every source file
         # is therefore stamped now, while this copy holds the target directory alone.
         for path in copy.rglob("*"):
-            if path.is_file() and not path.parts[len(copy.parts)].startswith("traces"):
+            if path.is_file():
                 os.utime(path)
         env = {
             "CARGO_TARGET_DIR": str(target),
@@ -153,79 +237,117 @@ def judge(fault: tuple | None, targets: queue.Queue) -> tuple[str, list[str], li
                 "SN76489_REFERENCE", str(ROOT.parent / "sn76489-python" / "reference")
             ),
         }
-        build = run(["cargo", "build", "--release", "-q", "--tests", "--examples"], copy, env)
-        if build.returncode:
-            return name, [], [], "does not build: " + build.stderr.strip().splitlines()[-1]
-        caught, files = [], []
-        for test in RUNG1:
-            if run(["cargo", "test", "--release", "-q", "--test", test], copy, env).returncode:
-                files.append(test)
-        if files:
-            caught.append("1")
-        trace_bin = str(target / "release" / "examples" / "sn76489-trace")
-        rung2 = run(
-            [str(ROOT / "scripts" / "rung2.sh")],
-            ROOT,
-            {"BIN": trace_bin, "REUSE": "1", "OURS": str(copy / "traces2"), "JOBS": "2"},
-        )
-        if rung2.returncode == 2:
-            return name, caught, files, "rung 2 could not run: " + rung2.stderr.strip()
-        if rung2.returncode:
-            caught.append("2")
-        rung3 = run(
-            [str(ROOT / "scripts" / "rung3.sh")],
-            ROOT,
-            {"BIN": trace_bin, "REUSE": "1", "OURS": str(copy / "traces3"), "JOBS": "2",
-             "SKIP_CARGO_TEST": "1"},
-        )  # fmt: skip
-        hashes = run(["cargo", "test", "--release", "-q", "--test", "closed_box"], copy, env)
-        if rung3.returncode or hashes.returncode:
-            caught.append("3")
-        detail = next((ln for ln in rung2.stdout.splitlines() if " traces identical" in ln), "")
-        return name, caught, files, "lockstep " + detail.removeprefix("rung 2: ").split(" (")[0]
+        code, said = run(["cargo", "build", "--release", "-q", "--tests", "--examples"], copy, BUILD_LIMIT, env)
+        if code != 0:
+            how = "stopped at its time limit" if code is None else "fails"
+            return name, {"the build": how}, said.strip()[-600:], []
+        says, detail, skipped = {}, "", []
+
+        def note(name: str, code: int | None, said: str, passed: str, failed: str) -> None:
+            nonlocal detail
+            says[name] = verdict(code, said, passed, failed)
+            if says[name] == "could not run" or (not fault and says[name] != "passed"):
+                detail += f"\n--- {name}:\n{said[-3000:]}"
+
+        for test in (*RUNG1, "closed_box"):
+            code, said = run(["cargo", "test", "--release", "-q", "--test", test, "--", "--nocapture"], copy, limit, env)
+            skipped += re.findall(r"skipped: .*", said)
+            note(test, code, said, r"^test result: ok\. [1-9]\d* passed",
+                 r"^test result: FAILED\. \d+ passed; [1-9]\d* failed")  # fmt: skip
+        for rung, scripts in (("2", TRACES / "scripts"), ("3", STREAMS)):
+            if rung in skip:
+                continue
+            code, said = run(
+                [str(ROOT / "scripts" / f"rung{rung}.sh")], ROOT, limit,
+                {"BIN": str(target / "release" / "examples" / "sn76489-trace"), "REUSE": "1",
+                 # one set for each target directory, not for each fault
+                 "OURS": str(target / f"traces{rung}"), "JOBS": "1", "SKIP_CARGO_TEST": "1"},
+            )  # fmt: skip
+            total = len(list(scripts.glob("*.txt")))
+            note(rung, code, said, rf"{total} of {total} traces identical.*^rung {rung}: PASS$",
+                 rf" of {total} traces identical.*^rung {rung}: FAIL$|^thread [^\n]* panicked at src/")  # fmt: skip
+            line = next((ln for ln in said.splitlines() if " traces identical" in ln), "a panic")
+            if rung == "2" and says[rung] in ("passed", "failed"):
+                detail = "lockstep " + line.removeprefix("rung 2: ").split(" (")[0] + detail
+        return name, says, detail, skipped
     finally:
         targets.put(target)
+
+
+def sum_up(says: dict[str, str]) -> str:
+    """The verdict on a fault from what its judges say."""
+    if says.get("the build") == "fails":
+        return "BREAKS"
+    if not says or "could not run" in says.values():
+        return "ERROR"
+    if set(says.values()) - {"passed", "failed"}:
+        return "NOT JUDGED"
+    return "caught" if "failed" in says.values() else "MISSED"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--limit", type=float, default=LIMIT, help="seconds for one judge")
+    parser.add_argument("--self-test", action="store_true", help="judge the runner, not the ladder")
     parser.add_argument("names", nargs="*", help="only faults whose name contains one of these")
     args = parser.parse_args()
-    faults = [f for f in FAULTS if not args.names or any(n in f[0] for n in args.names)]
+    if args.self_test:
+        faults, args.jobs = [fault for _, fault in SELF_TEST], 1
+    else:
+        faults = [f for f in FAULTS if not args.names or any(n in f[0] for n in args.names)]
+    if not faults:
+        print("no such fault")
+        return 2
     targets: queue.Queue = queue.Queue()
     for i in range(args.jobs):
         targets.put(ROOT / "external" / "faults-target" / str(i))
 
-    name, caught, files, detail = judge(None, targets)
-    if caught:
-        print(f"the unbroken copy fails rungs {'+'.join(caught)} {files} ({detail})")
-        return 1
-    print(f"unbroken copy: every rung passes ({detail})\n")
+    skip = missing_inputs()
+    _, says, detail, skipped = judge(None, targets, args.limit, skip)
+    if not says or set(says.values()) != {"passed"}:
+        print(f"the unbroken copy FAILS, nothing is judged: {says} {detail}")
+        return 2
+    print(f"unbroken copy: every judge that runs passes ({detail})\n", flush=True)
 
-    missed = []
+    verdicts: dict[str, str] = {}
     per_rung = dict.fromkeys("123", 0)
     per_file = dict.fromkeys(RUNG1, 0)
     with ThreadPoolExecutor(args.jobs) as pool:
-        futures = [pool.submit(judge, fault, targets) for fault in faults]
+        futures = [pool.submit(judge, fault, targets, args.limit, skip) for fault in faults]
         for index, future in enumerate(futures, start=1):
-            name, caught, files, detail = future.result()
-            for rung in caught:
+            name, says, detail, _ = future.result()
+            verdicts[name] = sum_up(says)
+            failed = [n for n, what in says.items() if what == "failed"]
+            files = [n for n in failed if n in RUNG1]
+            rungs = sorted({JUDGES[n][0] for n in failed})
+            for rung in rungs:
                 per_rung[rung] += 1
             for file in files:
                 per_file[file] += 1
-            rungs = "+".join(caught) if caught else "-"
-            print(f"{index:2d}. {'caught' if caught else 'MISSED'}  rungs {rungs:6} {name}  "
-                  f"(rung 1 files: {', '.join(files) or 'none'}; {detail})", flush=True)  # fmt: skip
-            if not caught:
-                missed.append(name)
+            other = [f"{n} {what}" for n, what in says.items() if what not in ("passed", "failed")]
+            print(f"{index:2d}. {verdicts[name]:6}  rungs {'+'.join(rungs) or '-':6} {name}  "
+                  f"(rung 1 files: {', '.join(files) or 'none'}; {'; '.join([*other, detail])})", flush=True)  # fmt: skip
     print()
-    for rung, count in per_rung.items():
-        print(f"rung {rung}: catches {count} of {len(faults)}")
-    for file, count in per_file.items():
-        print(f"  rung 1, tests/{file}.rs: {count} of {len(faults)}")
-    print(f"{len(faults) - len(missed)} of {len(faults)} caught")
-    return 1 if missed else 0
+    for rung, number in per_rung.items():
+        print(f"rung {rung}: catches {number} of {len(faults)}")
+    for file, number in per_file.items():
+        print(f"  rung 1, tests/{file}.rs: {number} of {len(faults)}")
+    print("judges that ran: " + ", ".join(name for name in JUDGES if name not in skip))
+    for name, why in skip.items():
+        print(f"judge {name} ({JUDGES[name][1]}) NOT RUN: {why}")
+    for line in dict.fromkeys(skipped):
+        print(f"NOT RUN, a test in rung 1 {line}")
+    if args.self_test:
+        wrong = [f"{name}: {verdicts[name]}, not {want}" for want, (name, *_) in SELF_TEST if verdicts[name] != want]
+        print("self-test: " + ("; ".join(wrong) or f"{len(SELF_TEST)} of {len(SELF_TEST)} as they must be"))
+        return 1 if wrong else 0
+    caught = sum(v == "caught" for v in verdicts.values())
+    print(f"{caught} of {len(faults)} caught")
+    for bad in ("MISSED", "NOT JUDGED", "BREAKS", "ERROR"):
+        if bad in verdicts.values():
+            print(f"  {bad}: {', '.join(n for n, v in verdicts.items() if v == bad)}")
+    return 0 if caught == len(faults) else 1
 
 
 if __name__ == "__main__":

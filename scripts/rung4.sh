@@ -8,4 +8,9 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REUSE=1 "$ROOT/scripts/rung2.sh" >/dev/null
 REUSE=1 SKIP_CARGO_TEST=1 "$ROOT/scripts/rung3.sh" >/dev/null
-python3 "$ROOT/scripts/seeded_faults.py" --jobs "${JOBS:-4}" "$@" && echo "rung 4: PASS" || { echo "rung 4: FAIL"; exit 1; }
+# The runner itself first: a change of a comment only must be missed.
+code=0
+python3 "$ROOT/scripts/seeded_faults.py" --self-test || code=$?
+[ $code = 0 ] || { echo "rung 4: FAIL (the runner's self-test)"; exit $code; }
+python3 "$ROOT/scripts/seeded_faults.py" --jobs "${JOBS:-4}" "$@" || code=$?
+[ $code = 0 ] && echo "rung 4: PASS" || { echo "rung 4: FAIL"; exit $code; }
