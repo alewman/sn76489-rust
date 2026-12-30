@@ -37,13 +37,12 @@ only in comments, SPDX headers and its closed-box harness's location.
 Run from the repository root. `cargo test --release` needs nothing else. Rungs 2-4 need the
 reference: `scripts/fetch_sn76489python.sh` clones it at the pin into the git-ignored
 `external/sn76489-python` (the default source is the checkout beside this one,
-`../sn76489-python`; the first argument names another, for example
+`../sn76489-python`, else GitHub; the first argument names another, for example
 `https://github.com/alewman/sn76489-python`; `SN76489_PYTHON=` points the rung scripts at
 another). The Python side
 runs under PyPy when one is found (`~/.local/opt/pypy/bin/pypy3`, then `pypy3` on the `PATH`,
-then `python3`; `PYTHON=` overrides, `JOBS=` sets the parallelism, default 8). The rung scripts
-look for the built trace program under `target/` in the repository, so they are run without
-`CARGO_TARGET_DIR` set.
+then `python3`; `PYTHON=` overrides, `JOBS=` sets the parallelism, default 8). The scripts have
+offline tests of their own: `python3 scripts/test_scripts.py`.
 
 | Rung | Command | Result | Commit | Date |
 | --- | --- | --- | --- | --- |

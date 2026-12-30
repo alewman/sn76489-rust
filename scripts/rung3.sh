@@ -13,7 +13,8 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 DIR="$ROOT/external/closed_box"
 mkdir -p "$DIR/ref" "$DIR/ref-saves"
-if [ "${REUSE:-0}" != 1 ] || [ ! -f "$DIR/ref.done" ] || [ ! -f "$DIR/ref-saves.done" ]; then
+if ! reusable "$DIR/ref.done" "$DIR/ref-saves.done"; then
+    rm -f "$DIR/ref.done" "$DIR/ref-saves.done"
     mkdir -p "$DIR/scripts"
     PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/export_closed_box.py" "$REF" "$DIR/scripts" >/dev/null
     for f in "$DIR"/scripts/*.txt; do
@@ -22,14 +23,11 @@ if [ "${REUSE:-0}" != 1 ] || [ ! -f "$DIR/ref.done" ] || [ ! -f "$DIR/ref-saves.
     [ "$(ls "$DIR"/scripts/*.txt | wc -l)" = "$(ls "$ROOT"/tests/closed_box/*.txt | wc -l)" ] || { echo "tests/closed_box has a different number of streams"; exit 1; }
     echo "streams: $(ls "$DIR"/scripts/*.txt | wc -l) scripts, the reference's at the pin"
     ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 8 env PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/lockstep_ref.py" --out-dir "$DIR/ref"
-    touch "$DIR/ref.done"
+    reference_key > "$DIR/ref.done"
     ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 8 env PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/lockstep_ref.py" --saves --out-dir "$DIR/ref-saves"
-    touch "$DIR/ref-saves.done"
+    reference_key > "$DIR/ref-saves.done"
 fi
-if [ -z "${BIN:-}" ]; then
-    (cd "$ROOT" && nice cargo build --release -q --example sn76489-trace)
-    BIN="$ROOT/target/release/examples/sn76489-trace"
-fi
+trace_binary
 OURS=${OURS:-"$DIR/ours"}
 mkdir -p "$OURS" "$OURS-saves"
 ls "$ROOT"/tests/closed_box/*.txt | nice xargs -P "$JOBS" -n 16 "$BIN" --out-dir "$OURS"

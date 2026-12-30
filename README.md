@@ -38,6 +38,7 @@ and is not on crates.io; depend on it by git revision or path.
 compares it with sn76489-python or runs that project's tests, and the reference says of itself
 that only one of its checks comes from a real chip and that no recording of any Sega console
 is in hand.
+
 ## A short example
 
 ```toml

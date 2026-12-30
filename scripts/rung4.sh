@@ -6,6 +6,7 @@
 # reference traces first if they are not there.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REUSE=1 "$ROOT/scripts/rung2.sh" >/dev/null
-REUSE=1 SKIP_CARGO_TEST=1 "$ROOT/scripts/rung3.sh" >/dev/null
+for rung in rung2 rung3; do
+    out=$(REUSE=1 SKIP_CARGO_TEST=1 "$ROOT/scripts/$rung.sh" 2>&1) || { echo "$out"; echo "rung 4: FAIL ($rung fails without a fault: fix that first)"; exit 1; }
+done
 python3 "$ROOT/scripts/seeded_faults.py" --jobs "${JOBS:-4}" "$@" && echo "rung 4: PASS" || { echo "rung 4: FAIL"; exit 1; }
