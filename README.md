@@ -106,8 +106,9 @@ scripts/rung1.sh && scripts/rung2.sh && scripts/rung3.sh  # about a minute; PyPy
 scripts/rung4.sh        # the 42 faults
 ```
 
-Speed, for scale: about 1,400 to 1,650 seconds of the chip's clock per second on a loaded,
-shared Linux machine, against about 22 for the reference under PyPy (2026-12-03).
+Speed, for scale: about 1,400 to 1,650 seconds of the chip's clock per second (the TMS9919
+about 190) on a loaded, shared Linux machine, against about 22 for the reference under PyPy
+(2026-12-03).
 
 ## Where it sits in the family
 
