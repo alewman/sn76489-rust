@@ -2,8 +2,7 @@
 # sn76489-rust
 
 > **Lineage:** sn76489-python → **sn76489-rust** · boards: megadrive-rust, megadrive-rust-fast,
-> colecovision-rust · fixes start in sn76489-python and flow down by merges ·
-> [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
+> colecovision-rust · fixes start in sn76489-python and flow down by merges
 
 [![CI](https://github.com/alewman/sn76489-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/alewman/sn76489-rust/actions/workflows/ci.yml)
 
