@@ -36,3 +36,18 @@ reusable() {
             echo "no reference traces for this reference in $(dirname "$done"): recording them anew"; return 1; }
     done
 }
+
+# whole WHAT DIR SCRIPT...: stop unless DIR holds a trace, not empty, of every script.
+whole() {
+    local what=$1 dir=$2 script; shift 2
+    for script in "$@"; do
+        [ -s "$dir/$(basename "$script" .txt).trace" ] || {
+            echo "$what: NOT RUN: no trace of $(basename "$script" .txt) in $dir"; exit 2; }
+    done
+}
+
+# emptied DIR: DIR without the traces of an earlier run, which must not be judged for this one's.
+emptied() {
+    mkdir -p "$1"
+    find "$1" -maxdepth 1 -name '*.trace' -delete
+}

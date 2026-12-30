@@ -65,6 +65,15 @@ class Scripts(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("rung2 fails without a fault", result.stdout)
 
+    def test_nothing_written_is_not_a_pass(self):
+        self.assertEqual(self.rung2().returncode, 0)
+        self.program("trace", "#!/bin/bash\n")
+        silent = self.rung2(REUSE="1")  # the first run's traces are there, and are not judged
+        self.assertEqual(silent.returncode, 2)
+        self.assertIn("NOT RUN: no trace of", silent.stdout)
+        self.program("python", "#!/bin/bash\n")
+        self.assertEqual(self.rung2().returncode, 2)
+
     def test_no_trace_program_is_not_a_difference(self):
         result = self.rung2(BIN="/nonexistent")
         self.assertEqual(result.returncode, 2)

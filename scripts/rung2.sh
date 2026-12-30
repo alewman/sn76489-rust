@@ -16,11 +16,15 @@ mkdir -p "$DIR/scripts" "$DIR/ref"
 trace_binary
 if ! reusable "$DIR/ref.done"; then
     rm -f "$DIR/ref.done"
+    emptied "$DIR/ref"
     python3 "$ROOT/scripts/lockstep_gen.py" "$DIR/scripts" --count "$COUNT" --seed "$SEED" --steps "$STEPS" >/dev/null
     ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 8 env PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/lockstep_ref.py" --out-dir "$DIR/ref"
+    whole "rung 2" "$DIR/ref" "$DIR"/scripts/*.txt
     reference_key > "$DIR/ref.done"
 fi
 OURS=${OURS:-"$DIR/ours"}
-mkdir -p "$OURS"
+whole "rung 2" "$DIR/ref" "$DIR"/scripts/*.txt
+emptied "$OURS"
 ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 16 "$BIN" --out-dir "$OURS"
+whole "rung 2" "$OURS" "$DIR"/scripts/*.txt
 "$ROOT/scripts/compare_traces.sh" "$DIR/ref" "$OURS" "rung 2"

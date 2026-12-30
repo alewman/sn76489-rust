@@ -15,6 +15,7 @@ DIR="$ROOT/external/closed_box"
 mkdir -p "$DIR/ref" "$DIR/ref-saves"
 if ! reusable "$DIR/ref.done" "$DIR/ref-saves.done"; then
     rm -f "$DIR/ref.done" "$DIR/ref-saves.done"
+    emptied "$DIR/ref"; emptied "$DIR/ref-saves"
     mkdir -p "$DIR/scripts"
     PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/export_closed_box.py" "$REF" "$DIR/scripts" >/dev/null
     for f in "$DIR"/scripts/*.txt; do
@@ -23,20 +24,26 @@ if ! reusable "$DIR/ref.done" "$DIR/ref-saves.done"; then
     [ "$(ls "$DIR"/scripts/*.txt | wc -l)" = "$(ls "$ROOT"/tests/closed_box/*.txt | wc -l)" ] || { echo "tests/closed_box has a different number of streams"; exit 1; }
     echo "streams: $(ls "$DIR"/scripts/*.txt | wc -l) scripts, the reference's at the pin"
     ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 8 env PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/lockstep_ref.py" --out-dir "$DIR/ref"
+    whole "rung 3" "$DIR/ref" "$ROOT"/tests/closed_box/*.txt
     reference_key > "$DIR/ref.done"
     ls "$DIR"/scripts/*.txt | nice xargs -P "$JOBS" -n 8 env PYTHONPATH="$REF/src" "$PYTHON" "$ROOT/scripts/lockstep_ref.py" --saves --out-dir "$DIR/ref-saves"
+    whole "rung 3" "$DIR/ref-saves" "$ROOT"/tests/closed_box/*.txt
     reference_key > "$DIR/ref-saves.done"
 fi
 trace_binary
 OURS=${OURS:-"$DIR/ours"}
-mkdir -p "$OURS" "$OURS-saves"
+whole "rung 3" "$DIR/ref" "$ROOT"/tests/closed_box/*.txt
+whole "rung 3" "$DIR/ref-saves" "$ROOT"/tests/closed_box/*.txt
+emptied "$OURS"; emptied "$OURS-saves"
 ls "$ROOT"/tests/closed_box/*.txt | nice xargs -P "$JOBS" -n 16 "$BIN" --out-dir "$OURS"
 ls "$ROOT"/tests/closed_box/*.txt | nice xargs -P "$JOBS" -n 16 "$BIN" --saves --out-dir "$OURS-saves"
+whole "rung 3" "$OURS" "$ROOT"/tests/closed_box/*.txt
+whole "rung 3" "$OURS-saves" "$ROOT"/tests/closed_box/*.txt
 status=0
 "$ROOT/scripts/compare_traces.sh" "$DIR/ref" "$OURS" "rung 3 (traces)" | tail -2 || status=1
 "$ROOT/scripts/compare_traces.sh" "$DIR/ref-saves" "$OURS-saves" "rung 3 (with save states)" | tail -2 || status=1
 if [ -z "${SKIP_CARGO_TEST:-}" ]; then
     out=$(cd "$ROOT" && nice cargo test --release -q --test closed_box -- --nocapture 2>&1) || status=1
-    echo "$out" | grep -E "closed-box traces identical|differ" || true
+    echo "$out" | grep -E "closed-box traces identical|differ" || { echo "rung 3: tests/closed_box.rs said nothing of the traces"; status=1; }
 fi
 [ $status = 0 ] && echo "rung 3: PASS" || { echo "rung 3: FAIL"; exit 1; }
