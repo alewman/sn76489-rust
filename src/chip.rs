@@ -394,7 +394,10 @@ impl SN76489 {
 
 // -- save states: sn76489-python's save_state / load_state (78ec1bf) --------------------------
 
-/// The reference's `SN76489.STATE_VERSION`.
+/// The reference's `SN76489.STATE_VERSION`. [`PsgState`] is always of this version and does not
+/// carry it, so `load_state` has nothing to refuse: a host that writes a state out writes this
+/// beside it, and refuses another version when it reads one back (colecovision-rust's
+/// `load_psg` does).
 pub const STATE_VERSION: i64 = 1;
 
 /// The names the reference's `save_state` writes after `"version"` and `"variant"`, in order

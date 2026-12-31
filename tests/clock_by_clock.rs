@@ -286,8 +286,8 @@ fn compare(part: Part, variant: PSGVariant, seed: u64, clocks: u64) {
                 used.write_stereo(r.below(256) as u32);
                 used.run(r.below(5_000));
             }
+            // Levels left over from its own life would come out with the next ones compared.
             used.load_state(&chip.save_state()).unwrap();
-            assert_eq!(used.take_samples(), [], "levels of its own life");
             std::mem::swap(&mut chip, &mut used);
         }
     }

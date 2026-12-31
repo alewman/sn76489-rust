@@ -111,7 +111,7 @@ side by side; a name alone is not taken for an answer. "None" says why. Test fil
 | `test_every_attribute_is_saved_or_named_not_saved` | `state.rs`, the same name |
 | `test_the_saved_lists_are_copies` | `state.rs`, the same name |
 | `test_the_state_version_is_the_one_api_md_prints` | `edges.rs`, the same name (the constant; the state here is a record without a version) |
-| `test_a_refused_version_is_named` | none: a state with another version cannot be built here (`PsgState` has no such field), nor a list in place of a state |
+| `test_a_refused_version_is_named` | none: a state with another version cannot be built here (`PsgState` has no such field), nor a list in place of a state. Who reads a written state refuses it, as colecovision-rust's `load_psg` does |
 | `test_loading_drops_the_levels_not_yet_taken` | `edges.rs`, the same name |
 | `test_a_loaded_counter_at_zero_falls_due_alone` | `edges.rs`, the same name |
 | `test_a_state_that_does_not_fit_is_refused_before_anything_changes` | `state.rs`, the same name, for another part's state; the other eight changes do not compile |
@@ -137,6 +137,8 @@ those of the reference's own scripts.
 
 ## Tests here that no Python test asks
 
+- `clock_by_clock.rs`: `every_part_in_every_clock`, `the_noise_comes_round` (a second model written
+  from the specification; `test-sources.md`)
 - `edges.rs`: `a_used_chip_is_reset_to_the_starting_state`
 - `helpers_check.rs`: `rng_is_pythons_random`
 - `save_state.rs`: `a_saved_chip_goes_on_as_the_original`, `an_unknown_part_name_is_refused`, `a_saved_chip_is_the_bytes_it_was_before_clocks_per_tick`
